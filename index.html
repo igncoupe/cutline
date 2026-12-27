@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/hQEK3hAOn9sxAVaGalIJiNySRb0BiKYMYQuPSxVI20=' 'sha256-59lkhK9ZXFQfJFwMRLRfA0lwvWjWS6Q0uch592q7zfQ=' 'sha256-nAaWsHIGKEY2tdYmwSV6N4muvpVbnh9zCics+2HDklA='; connect-src https://api.the-odds-api.com; img-src data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0809">
+<meta name="description" content="Compares PrizePicks lines with the sportsbooks and builds full parlays, with the reasons for every pick.">
+<meta property="og:title" content="Cutline: PrizePicks parlay finder">
+<meta property="og:description" content="Compares PrizePicks lines with the sportsbooks and builds full parlays, with the reasons for every pick.">
+<meta name="apple-mobile-web-app-title" content="Cutline">
+<title>Cutline: PrizePicks parlay finder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23ffc27a'/%3E%3Cstop offset='.5' stop-color='%23ff6a3d'/%3E%3Cstop offset='1' stop-color='%23ff3d77'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='url(%23g)' transform='rotate(-20 16 16)'%3E%3Cpath d='M6.6 14.2a12 12 0 0 1 23.8 0z'/%3E%3Cpath d='M1.6 17.8a12 12 0 0 0 23.8 0z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,600&display=swap">
+<style>
+/* Warm black, molten gradient and glass, built around one idea: a line that picks have to beat. */
+:root {
+  color-scheme: dark;
+  --bg: #0a0809; --ink: #f4ede4; --muted: #cfc6be; --dim: #a99f97; --dark: #1a0b06;
+  --line: rgba(244, 237, 228, .12); --line-2: rgba(244, 237, 228, .2);
+  --gold: #ffc27a; --ember: #ff6a3d; --rose: #ff3d77;
+  --grad: linear-gradient(100deg, var(--gold), var(--ember) 50%, var(--rose));
+  --sans: "Figtree", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --pad: clamp(20px, 4.5vw, 64px);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding: 28px 0 120px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; padding-bottom: 120px; background: var(--bg); color: var(--ink); font: 400 17px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+h1, h2, h3, p, dl, dd, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
+button, input, select { font: inherit; color: inherit; } button { cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; }
+a { color: #ffb882; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+[hidden] { display: none !important; }
+::selection { background: var(--ember); color: var(--dark); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.i { width: 1em; height: 1em; flex: none; fill: currentColor; }
+.lit { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.num { font-variant-numeric: tabular-nums; }
+.dim { color: var(--dim); font-size: 15px; }
+
+#scene { position: fixed; inset: 0; width: 100%; height: 100lvh; pointer-events: none; }
+.grain { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: .06; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+header, main, footer { position: relative; z-index: 1; }
+main { max-width: 1360px; margin-inline: auto; padding-inline: var(--pad); overflow-x: clip; }
+.line-at { position: relative; height: 110px; margin-inline: calc(-1 * var(--pad)); pointer-events: none; }
+.no-gl .line-at::before { content: ""; position: absolute; inset: 50% 0 auto; height: 5px; background: var(--grad); box-shadow: 0 0 50px 6px rgba(255, 106, 61, .5); }
+
+/* header */
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px var(--pad) 0; }
+.logo { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 1.5rem; letter-spacing: -.045em; }
+.logo svg { width: 34px; height: 34px; overflow: visible; }
+.logo path { transition: translate .6s var(--ease); } .logo:hover path:first-child { translate: -2.5px 0; } .logo:hover path:last-child { translate: 2.5px 0; }
+.top { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px 18px; }
+header p { text-align: right; line-height: 1.35; font-size: 15px; color: var(--muted); }
+
+/* the stage: headline, dealt cards, the line, other parlays */
+.stage { padding-top: clamp(22px, 4.2vh, 48px); text-align: center; }
+h1 { font-weight: 600; font-size: clamp(2.5rem, 6.3vw, 5.1rem); line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
+h1 em { font-style: italic; padding-right: .06em; }
+.sub { margin: 16px auto 0; max-width: 38em; font-size: clamp(1.05rem, 1.5vw, 1.22rem); color: var(--muted); text-wrap: balance; }
+.fan { display: flex; justify-content: center; margin: clamp(26px, 4vh, 44px) auto 0; perspective: 1300px; }
+.fan li { flex: 0 1 178px; container-type: inline-size; margin-inline: -3px; rotate: calc(var(--o) * 3deg); translate: 0 calc(var(--o) * var(--o) * 6px); transition: translate .5s var(--ease), rotate .5s var(--ease); animation: deal .8s var(--ease); }
+.fan li:hover, .fan li:focus-within { z-index: 2; translate: 0 calc(var(--o) * var(--o) * 6px - 16px); rotate: calc(var(--o) * 1.5deg); }
+@keyframes deal { from { transform: translate(calc(var(--o) * -92%), 50px) rotate(calc(var(--o) * -3deg)); } }
+.card { width: 100%; height: 100%; display: flex; flex-direction: column; padding: 10cqw 10.5cqw; border-radius: 24px; text-align: left; background: radial-gradient(130% 46% at 50% 112%, rgba(255, 106, 61, .42), transparent), linear-gradient(165deg, #3a2d31, #1c1617 62%, #171213); box-shadow: inset 0 0 0 1px var(--line-2), inset 0 1px 0 rgba(255, 255, 255, .14), 0 30px 50px -22px #000; }
+.card b { font-weight: 600; font-size: clamp(15px, 10cqw, 18px); line-height: 1.2; min-height: 2.4em; letter-spacing: -.01em; }
+.card .way { display: flex; align-items: center; gap: .35em; margin-top: 8cqw; font-weight: 600; font-size: 15px; line-height: 1.2; color: var(--gold); } .card .way .i { font-size: .8em; }
+.card .way.Less { color: #ff8fae; }
+.card .big { font-weight: 600; font-size: 34cqw; line-height: 1; letter-spacing: -.055em; }
+.card .stat { font-size: 15px; line-height: 1.25; color: var(--muted); min-height: 2.5em; margin-top: 3px; }
+.card .foot { margin-top: auto; padding-top: 6cqw; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px; font-weight: 600; font-size: 17px; }
+.pips { display: inline-flex; gap: 4px; } .pips i { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(244, 237, 228, .38); } .pips .on { background: var(--gold); box-shadow: none; }
+.card.back { aspect-ratio: .68; align-items: center; justify-content: center; } .card.back svg { width: 46%; height: auto; aspect-ratio: 1; opacity: .85; }
+.stage .line-at { margin-top: -26px; }
+.swap { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.swap button { flex: 0 1 264px; white-space: nowrap; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; padding: 13px 18px; border-radius: 18px; color: var(--muted); background: rgba(24, 19, 20, .78); box-shadow: inset 0 0 0 1px var(--line); transition: color .3s, box-shadow .3s; }
+.swap b { font-weight: 600; font-size: 1.08rem; } .swap small { font-size: 15px; color: var(--dim); }
+.swap b:nth-child(2), .swap small:last-child { text-align: right; }
+.found { margin-bottom: 16px; color: var(--muted); text-wrap: balance; }
+.swap button:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); }
+.swap [aria-pressed=true] { color: var(--ink); background: linear-gradient(#211819, #211819) padding-box, var(--grad) border-box; border: 1.5px solid transparent; padding: 11.5px 16.5px; box-shadow: 0 14px 44px -14px rgba(255, 106, 61, .6); }
+.swap [aria-pressed=true] small { color: var(--muted); }
+
+/* the entry ticket and the reasons */
+section { padding-top: clamp(76px, 12vh, 130px); }
+h2 { font-weight: 600; font-size: clamp(2rem, 3.6vw, 3.1rem); line-height: 1.06; letter-spacing: -.035em; }
+h2 + p { margin-top: 12px; max-width: 36em; color: var(--muted); }
+.why { display: grid; grid-template-columns: minmax(290px, 372px) minmax(0, 1fr); gap: clamp(32px, 5vw, 76px); align-items: start; }
+.ticket { position: sticky; top: 24px; filter: drop-shadow(0 34px 50px rgba(0, 0, 0, .6)); }
+.stub, .slip { --n: 13px; padding: 26px 28px; -webkit-mask-composite: source-in; mask-composite: intersect; }
+.stub { color: var(--dark); background: linear-gradient(125deg, var(--gold), var(--ember) 55%, var(--rose)); border-radius: 26px 26px 0 0; -webkit-mask-image: radial-gradient(circle at 0 100%, #0000 var(--n), #000 calc(var(--n) + .5px)), radial-gradient(circle at 100% 100%, #0000 var(--n), #000 calc(var(--n) + .5px)); mask-image: radial-gradient(circle at 0 100%, #0000 var(--n), #000 calc(var(--n) + .5px)), radial-gradient(circle at 100% 100%, #0000 var(--n), #000 calc(var(--n) + .5px)); }
+.slip { background: #1d1617; border-radius: 0 0 26px 26px; background-image: linear-gradient(90deg, var(--line-2) 55%, #0000 0); background-size: 12px 1.5px; background-repeat: repeat-x; background-position: 20px 0; -webkit-mask-image: radial-gradient(circle at 0 0, #0000 var(--n), #000 calc(var(--n) + .5px)), radial-gradient(circle at 100% 0, #0000 var(--n), #000 calc(var(--n) + .5px)); mask-image: radial-gradient(circle at 0 0, #0000 var(--n), #000 calc(var(--n) + .5px)), radial-gradient(circle at 100% 0, #0000 var(--n), #000 calc(var(--n) + .5px)); }
+.stub h3 { font-size: 1.35rem; font-weight: 700; letter-spacing: -.025em; }
+.stub .pay { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 12px; font-weight: 600; line-height: 1.25; }
+.stub .pay b { font-weight: 700; font-size: 5.4rem; line-height: .82; letter-spacing: -.065em; } .stub .pay span { text-align: right; }
+.enter { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+.enter div { display: flex; align-items: center; gap: 2px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-2); }
+.enter button { width: 44px; height: 44px; border-radius: 50%; text-align: center; font-size: 1.3rem; line-height: 1; color: var(--muted); } .enter button:hover { color: var(--ink); }
+.enter label { display: flex; align-items: center; } .enter input { width: 3.2em; height: 44px; border: 0; background: none; font-weight: 600; text-align: center; appearance: textfield; -moz-appearance: textfield; } .enter input::-webkit-inner-spin-button { display: none; }
+.rows { margin-top: 16px; } .rows div { display: grid; grid-template-columns: 1fr auto 3.8em; gap: 10px; padding: 3px 0; } .rows dt { color: var(--muted); } .rows dd { text-align: right; font-weight: 600; } .rows dd + dd { font-weight: 400; color: var(--dim); }
+.facts { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); } .facts div { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; } .facts dt { color: var(--muted); } .facts dd { font-weight: 600; text-align: right; }
+#recheck { width: 100%; margin-top: 20px; } #t-check { margin-top: 12px; padding-left: 14px; border-left: 3px solid var(--gold); font-size: 16px; } #t-check.changed { border-color: var(--rose); }
+.slip .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; } .slip .acts > * { flex: 1 1 auto; padding-inline: 14px; }
+.slip .dim { margin-top: 14px; }
+.warn { margin-top: 14px; color: #ffb3c6; font-size: 15px; }
+.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 0 clamp(24px, 3vw, 44px); margin-top: 30px; }
+.pick { padding: 20px 0 22px; border-top: 1px solid var(--line-2); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; align-content: start; }
+.pick:target, .pick.here { animation: here 1.8s var(--ease); } @keyframes here { from { background: rgba(255, 106, 61, .28); box-shadow: 0 0 0 14px rgba(255, 106, 61, .28); border-radius: 4px; } }
+.pick h3 { font-weight: 600; font-size: 1.22rem; line-height: 1.25; letter-spacing: -.015em; } .pick .pct { text-align: right; font-weight: 600; font-size: 1.5rem; line-height: 1.1; letter-spacing: -.03em; }
+.pick .lvl { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 15px; color: var(--muted); }
+.pick .take { color: var(--gold); font-weight: 600; } .pick .take.Less { color: #ff8fae; }
+.pick ul, .pick .dim { grid-column: 1 / -1; } .pick ul { margin: 12px 0 8px; display: grid; gap: 5px; font-size: 16px; line-height: 1.4; }
+summary { cursor: pointer; width: fit-content; color: #ffb882; } details[open] summary { margin-bottom: 4px; }
+.pick li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; color: var(--dim); } .pick li .i { margin-top: 3px; } .pick li.ok { color: var(--ink); } .pick li.ok .i { color: var(--gold); } .pick li.bad, .pick li.bad .i { color: #ffb3c6; }
+
+/* the whole board, split by the line */
+.board ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 clamp(24px, 3.4vw, 52px); }
+.board .in { margin-top: 32px; }
+.board li { padding: 13px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-content: start; line-height: 1.4; }
+.board li b { font-weight: 600; } .board li .num:not(.dim) { font-weight: 600; font-size: 1.2rem; line-height: 1.2; text-align: right; } .board li span:nth-child(3) { color: var(--muted); font-size: 16px; } .board li .dim { grid-column: 1 / -1; }
+.board li .pips { align-self: center; justify-self: end; } .board .hot { color: #ffb3c6; font-size: 15px; justify-self: end; }
+.board .out li, .board .out li > :nth-child(n) { color: var(--dim); }
+.board .line-at { height: 170px; display: grid; place-items: center; }
+.board .line-at span { position: relative; padding: 9px 20px; border-radius: 999px; font-weight: 600; background: rgba(16, 12, 13, .88); box-shadow: inset 0 0 0 1px rgba(255, 194, 122, .5); }
+.more { margin-top: 18px; }
+
+/* check your own */
+.check { text-align: center; } .check h2 + p { margin-inline: auto; }
+.duel { position: relative; display: grid; grid-template-columns: 1fr 1fr; max-width: 900px; margin: 40px auto 0; border-radius: 34px; overflow: hidden; background: linear-gradient(165deg, rgba(46, 36, 39, .8), rgba(18, 14, 15, .9)); box-shadow: inset 0 0 0 1px var(--line-2); }
+.duel::before { content: ""; position: absolute; left: 50%; top: -12%; height: 124%; width: 4px; translate: -50%; rotate: 9deg; background: linear-gradient(var(--gold), var(--ember), var(--rose)); box-shadow: 0 0 46px 6px rgba(255, 106, 61, .55); }
+.duel label { display: block; padding: clamp(24px, 4vw, 42px) 14px; color: var(--muted); font-weight: 500; }
+.duel input { display: block; width: min(100%, 3.4em); margin: 2px auto 6px; padding: 0; border: 0; border-bottom: 2px solid var(--line-2); border-radius: 0; background: none; text-align: center; font-weight: 600; font-size: clamp(2.7rem, 8vw, 5.4rem); line-height: 1.15; letter-spacing: -.05em; color: var(--ink); }
+.duel input:focus { outline: 0; border-color: var(--gold); }
+.duel output { display: block; font-size: 1.15rem; font-weight: 600; } .duel .win output { color: var(--gold); }
+#verdict { min-height: 3.2em; margin: 24px auto 0; max-width: 34em; font-size: 1.2rem; }
+
+/* the dock */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 11px 24px; border-radius: 999px; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--dark); background: var(--grad); background-size: 170% 100%; box-shadow: 0 10px 34px -10px rgba(255, 106, 61, .7), inset 0 1px 0 rgba(255, 255, 255, .35); transition: background-position .6s var(--ease); }
+.btn:hover { background-position: 100% 0; } .btn[disabled] { opacity: .5; cursor: default; }
+.plain { color: var(--ink); background: rgba(244, 237, 228, .06); box-shadow: inset 0 0 0 1px var(--line-2); } .plain:hover { background: rgba(244, 237, 228, .13); }
+.dock { position: fixed; z-index: 5; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50%; width: max-content; max-width: calc(100vw - 24px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.dock > form, .dock > div { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 34px; background: rgba(30, 23, 25, .82); backdrop-filter: blur(24px) saturate(150%); box-shadow: inset 0 0 0 1px var(--line-2), inset 0 1px 0 rgba(255, 255, 255, .1), 0 24px 60px -14px #000; }
+.dock select { min-height: 48px; max-width: 12em; padding: 0 12px 0 16px; border: 0; border-radius: 999px; background: rgba(244, 237, 228, .06); font-weight: 500; } select option { background: #1a1416; }
+.dock input { min-height: 48px; width: 230px; padding: 0 18px; border: 0; border-radius: 999px; background: rgba(244, 237, 228, .07); box-shadow: inset 0 0 0 1px var(--line-2); } .dock input::placeholder { color: var(--dim); }
+.dock .dim { padding-inline: 14px 8px; line-height: 1.35; max-width: 25em; } #controls .dim { max-width: 17em; }
+#notice { justify-content: space-between; padding: 12px 10px 12px 20px; border-radius: 22px; background: #3a1622; color: #ffd3de; box-shadow: inset 0 0 0 1px rgba(255, 61, 119, .5), 0 24px 60px -14px #000; font-weight: 500; line-height: 1.4; max-width: 640px; justify-self: center; }
+#notice button { flex: none; width: 36px; height: 36px; text-align: center; font-size: 1.3rem; }
+
+/* options sheet */
+dialog { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); margin: auto auto 18px; padding: 28px 30px 0; border: 0; border-radius: 34px; color: var(--ink); background: linear-gradient(170deg, #2a2023, #141011); box-shadow: inset 0 0 0 1px var(--line-2), 0 -20px 100px -20px rgba(255, 106, 61, .35); overflow-y: auto; }
+dialog[open] { animation: rise .5s var(--ease); } @keyframes rise { from { transform: translateY(60px); } }
+dialog::backdrop { background: rgba(10, 8, 9, .72); }
+dialog h3 { font-size: 1.08rem; font-weight: 600; margin-bottom: 10px; } dialog > div + div { margin-top: 24px; }
+.pair { display: flex; align-items: center; gap: 26px; } .pair img { flex: none; width: 190px; padding: 14px; border-radius: 20px; background: #fff; image-rendering: pixelated; }
+.pair ol { list-style: decimal; padding-left: 1.3em; } .pair li + li { margin-top: 10px; } #phone-link { font-weight: 600; color: var(--gold); overflow-wrap: anywhere; user-select: all; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; } .chips label { position: relative; }
+.chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chips span { display: block; padding: 8px 14px; border-radius: 12px; font-size: 16px; color: var(--dim); box-shadow: inset 0 0 0 1px var(--line); }
+.chips input:checked + span { color: var(--gold); background: rgba(255, 194, 122, .12); box-shadow: inset 0 0 0 1px rgba(255, 194, 122, .5); } .chips input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; } .two label { font-weight: 600; } .two select { display: block; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 14px; border: 0; border-radius: 14px; background: rgba(244, 237, 228, .06); box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; }
+dialog .end { position: sticky; bottom: 0; display: flex; gap: 10px; padding: 18px 0 22px; background: linear-gradient(transparent, #151112 26%); } dialog .end .btn:first-child { flex: 1; }
+
+footer { max-width: 1360px; margin: clamp(80px, 13vh, 140px) auto 0; padding: 26px var(--pad) 20px; } footer p { max-width: 66em; padding-top: 22px; border-top: 1px solid var(--line); }
+
+@media (max-width: 860px) { .why { grid-template-columns: minmax(0, 1fr); } .ticket { position: static; max-width: 440px; width: 100%; margin-inline: auto; } }
+@media (max-width: 700px) {
+  body { padding-bottom: 150px; }
+  .fan { flex-wrap: wrap; gap: 10px; } .fan li { flex: 0 0 calc((100% - 20px) / 3); margin: 0; translate: none; rotate: -1.6deg; } .fan li:nth-child(even) { rotate: 1.6deg; translate: 0 6px; }
+  .fan[data-n="4"] li, .fan[data-n="2"] li { flex-basis: calc(50% - 5px); max-width: 158px; }
+  @keyframes deal { from { transform: translateY(40px) scale(.92); } }
+  .fan li:hover, .fan li:focus-within { translate: none; } .card { border-radius: 18px; padding-inline: 9cqw; } .card b { font-size: 14px; hyphens: auto; overflow-wrap: anywhere; } .card .stat { font-size: 14px; }
+  .stage .line-at { margin-top: -4px; } .swap button { flex: 1 1 100%; }
+  .dock { width: calc(100vw - 24px); } .dock > form, .dock > div { flex-wrap: wrap; justify-content: center; border-radius: 28px; }
+  .dock form .dim { order: -1; flex: 1 0 100%; max-width: none; text-align: center; padding: 4px 6px 0; font-size: 14px; } .dock input { flex: 1; width: auto; }
+  .dock select { flex: 1 1 110px; max-width: none; padding: 0 2px 0 12px; font-size: 16px; } #open-options { padding-inline: 16px; } #open-options span { display: none; } #cost { order: 0; flex: 1 1 130px; text-align: left; padding: 0 0 0 12px; }
+  .duel output { font-size: 1rem; } .dock #notice { flex-wrap: nowrap; } dialog { padding-inline: 20px; } .pair { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <linearGradient id="heat" x2="1" y2="1"><stop stop-color="#ffc27a"/><stop offset=".5" stop-color="#ff6a3d"/><stop offset="1" stop-color="#ff3d77"/></linearGradient>
+  <symbol id="mark" viewBox="0 0 32 32" overflow="visible"><g fill="url(#heat)" transform="rotate(-20 16 16)"><path d="M6.6 14.2a12 12 0 0 1 23.8 0z"/><path d="M1.6 17.8a12 12 0 0 0 23.8 0z"/></g></symbol>
+  <symbol id="More" viewBox="0 0 12 12"><path d="M6 1.5 11.5 10.5H.5z"/></symbol>
+  <symbol id="Less" viewBox="0 0 12 12"><path d="M6 10.5.5 1.5h11z"/></symbol>
+  <symbol id="yes" viewBox="0 0 16 16"><path d="M6.4 13 1.5 8.2l1.6-1.6 3.3 3.2 6.5-6.7 1.6 1.6z"/></symbol>
+  <symbol id="no" viewBox="0 0 16 16"><path d="M3 7h10v2H3z"/></symbol>
+  <symbol id="bad" viewBox="0 0 16 16"><path d="M7 2h2v8H7zM7 12h2v2H7z"/></symbol>
+  <symbol id="dials" viewBox="0 0 16 16"><path d="M1 4h7.2a2.5 2.5 0 0 1 4.6 0H15v1.6h-2.2a2.5 2.5 0 0 1-4.6 0H1zM1 10.4h2.2a2.5 2.5 0 0 1 4.6 0H15V12H7.8a2.5 2.5 0 0 1-4.6 0H1z"/></symbol>
+</svg>
+<canvas id="scene" aria-hidden="true"></canvas><div class="grain"></div>
+
+<header>
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="url(#heat)" transform="rotate(-20 16 16)"><path d="M6.6 14.2a12 12 0 0 1 23.8 0z"/><path d="M1.6 17.8a12 12 0 0 0 23.8 0z"/></g></svg>Cutline</div>
+  <div class="top"><p><span id="status">Loading</span><br><span class="dim" id="credits"></span></p><button class="btn plain" id="open-phone" hidden>Open on phone</button></div>
+</header>
+
+<main>
+  <div class="stage">
+    <h1 id="headline">Loading</h1>
+    <p class="sub" id="sub"></p>
+    <ol class="fan" id="fan"></ol>
+    <div class="line-at"></div>
+    <p class="found" id="found"></p>
+    <div class="swap" id="swap" role="group" aria-label="Parlays found"></div>
+    <button class="btn plain more" id="all-parlays" hidden></button>
+  </div>
+
+  <section class="why" id="why" hidden>
+    <div class="ticket">
+      <div class="stub"><h3 id="t-type"></h3><div class="pay"><b id="t-pays"></b><span id="t-level"></span></div></div>
+      <div class="slip">
+        <div class="enter">Your entry<div><button id="less" aria-label="Lower the entry">−</button><label>$<input type="number" id="entry" min="1" step="1" value="10" aria-label="Entry amount in dollars"></label><button id="more" aria-label="Raise the entry">+</button></div></div>
+        <dl class="rows num" id="t-rows"></dl>
+        <dl class="facts num" id="t-facts"></dl>
+        <p class="warn" id="t-warn" hidden></p>
+        <button class="btn" id="recheck"></button>
+        <p id="t-check" role="status" hidden></p>
+        <div class="acts"><button class="btn plain" id="save">Save to Obsidian</button><button class="btn plain" id="copy">Copy picks</button></div>
+        <p class="dim">Check the lines and payout in PrizePicks before you enter.</p>
+      </div>
+    </div>
+    <div>
+      <h2>Why they made it</h2>
+      <p>Each check is worth a point. Three points is High confidence and two is Medium. It rates how solid the number is, not how likely you are to win. When sportsbooks disagree, the lowest one counts.</p>
+      <div class="picks" id="picks"></div>
+    </div>
+  </section>
+
+  <section class="board" id="board" hidden>
+    <h2>The whole board</h2>
+    <p id="board-note"></p>
+    <ul class="in" id="in"></ul>
+    <div class="line-at"><span id="cut"></span></div>
+    <ul class="out" id="out"></ul>
+    <button class="btn plain more" id="show-all" hidden></button>
+  </section>
+
+  <section class="check">
+    <h2>Check your own</h2>
+    <p>Find the same player, stat and line on FanDuel, then type in both prices.</p>
+    <div class="duel">
+      <label id="over-side">Over price<input type="text" id="over" value="+116" autocomplete="off"><output id="over-p"></output></label>
+      <label id="under-side">Under price<input type="text" id="under" value="-154" autocomplete="off"><output id="under-p"></output></label>
+    </div>
+    <p id="verdict" aria-live="polite"></p>
+  </section>
+</main>
+
+<footer><p class="dim">Win chances and edge are estimates. They assume the sportsbooks' fair odds are right and the picks don't affect each other. Even a good parlay loses most of the time, so only bet what you can afford to lose. PrizePicks is for adults: 18 or older in most states, and 19 or 21 in some. If gambling stops being fun, call 1-800-GAMBLER. Cutline is a personal tool and isn't connected to PrizePicks.</p></footer>
+
+<div class="dock">
+  <p id="notice" role="alert" hidden style="display:flex"><span></span><button aria-label="Dismiss">×</button></p>
+  <form id="key-form" hidden>
+    <p class="dim">These are sample players. For real ones, <a href="https://the-odds-api.com/" target="_blank" rel="noopener">get a free key</a> and paste it here.</p>
+    <input type="password" id="key" autocomplete="off" placeholder="Odds API key" aria-label="Your Odds API key"><button class="btn">Go live</button>
+  </form>
+  <div id="controls" hidden>
+    <select id="sport" aria-label="Sport"></select>
+    <select id="hours" aria-label="Games starting within"><option value="1">Next hour</option><option value="3">Next 3 hours</option><option value="6" selected>Next 6 hours</option><option value="12">Next 12 hours</option><option value="24">Next 24 hours</option></select>
+    <button class="btn plain" id="open-options" aria-label="Options"><svg class="i" aria-hidden="true"><use href="#dials"/></svg><span>Options</span></button>
+    <p class="dim" id="cost"></p>
+    <button class="btn" id="scan" disabled>Find parlays</button>
+  </div>
+</div>
+
+<dialog id="options" aria-label="Options">
+  <div><h3>Stats to compare</h3><div class="chips" id="stats"></div></div>
+  <div><h3>Games</h3><div class="chips" id="games"></div></div>
+  <div><h3>Parlay types</h3><div class="chips" id="types"></div></div>
+  <div class="two">
+    <label>Picks to use<select id="quality"><option value="High">High confidence only</option><option value="Medium" selected>High and Medium</option><option value="Any">Any above break-even</option></select></label>
+    <label>Extra margin per pick<select id="cushion"><option value="0">None</option><option value="0.5" selected>0.5 points</option><option value="1">1 point</option><option value="2">2 points</option></select></label>
+    <label>Picks from one game<select id="per_game"><option value="1" selected>1</option><option value="2">Up to 2</option></select></label>
+  </div>
+  <div class="chips"><label><input type="checkbox" id="risky"><span>Use picks above 65% (often injury news or a moved line)</span></label></div>
+  <div class="end"><button class="btn" id="close-options">Done</button><button class="btn plain" id="change-key">Change API key</button></div>
+</dialog>
+
+<dialog id="phone" aria-labelledby="phone-title">
+  <h3 id="phone-title">Open Cutline on your phone</h3>
+  <div class="pair"><img id="phone-qr" alt="QR code for the phone link"><ol><li>Connect your phone to the same Wi-Fi as this computer.</li><li>Point its camera at the code and tap the link.</li><li>To keep it, use your browser's menu to add it to your Home Screen.</li></ol></div>
+  <div><p class="dim">Or type this address on your phone:</p><p id="phone-link"></p></div>
+  <div class="dim">It works while Cutline is running and this computer is awake. Keep the link private: anyone on your Wi-Fi who has it can use your credits. They can't see or change your API key.</div>
+  <div class="end"><button class="btn" id="close-phone">Done</button><button class="btn plain" id="stop-phone">Turn off link</button></div>
+</dialog>
+
+<script>
+/* The finder in the browser, for the website: the same jobs as finder.py and app.py, without a server.
+   build_site.py fills in DATA from finder.py, and test_finder.py checks that both give the same answers.
+   The visitor's key and last scan stay in their own browser. The key goes only to The Odds API. */
+{
+const DATA = {"base":"https://api.the-odds-api.com/v4","payouts":{"6-Pick Flex":[[6,25],[5,2],[4,0.4]],"5-Pick Flex":[[5,10],[4,2],[3,0.4]],"4-Pick Flex":[[4,6],[3,1.5]],"3-Pick Flex":[[3,3],[2,1]],"2-Pick Flex":[[2,2],[1,0.5]],"6-Pick Power":[[6,37.5]],"5-Pick Power":[[5,20]],"4-Pick Power":[[4,10]],"3-Pick Power":[[3,6]],"2-Pick Power":[[2,3]]},"strategy":["6-Pick Flex","5-Pick Flex","4-Pick Power","3-Pick Power","2-Pick Power"],"units":{"2":"0.25 to 0.5 units","3":"0.25 to 0.5 units"},"unitsDefault":"0.25 to 0.33 units","sharp":["fanduel","pinnacle"],"check":["draftkings","betmgm","betrivers","hardrockbet","betonlineag","novig","prophetx"],"names":{"fanduel":"FanDuel","pinnacle":"Pinnacle","draftkings":"DraftKings","betmgm":"BetMGM","betrivers":"BetRivers","hardrockbet":"Hard Rock","betonlineag":"BetOnline","novig":"Novig","prophetx":"ProphetX"},"levels":["Low","Low","Medium","High"],"tooGood":0.65,"enough":3,"soon":180,"sports":[{"key":"basketball_nba","name":"NBA","stats":{"player_points":"Points","player_rebounds":"Rebounds","player_assists":"Assists","player_threes":"3-PT Made","player_points_rebounds_assists":"Pts+Rebs+Asts","player_points_rebounds":"Pts+Rebs","player_points_assists":"Pts+Asts","player_rebounds_assists":"Rebs+Asts","player_blocks":"Blocks","player_steals":"Steals","player_turnovers":"Turnovers"},"on":5},{"key":"americanfootball_nfl","name":"NFL","stats":{"player_pass_yds":"Pass Yards","player_rush_yds":"Rush Yards","player_reception_yds":"Receiving Yards","player_receptions":"Receptions","player_pass_tds":"Pass TDs","player_pass_attempts":"Pass Attempts","player_pass_completions":"Pass Completions","player_rush_attempts":"Rush Attempts","player_rush_reception_yds":"Rush+Rec Yards","player_pass_interceptions":"INT"},"on":5},{"key":"icehockey_nhl","name":"NHL","stats":{"player_shots_on_goal":"Shots On Goal","player_total_saves":"Goalie Saves","player_points":"Points","player_assists":"Assists","player_blocked_shots":"Blocked Shots"},"on":3},{"key":"basketball_ncaab","name":"College hoops","stats":{"player_points":"Points","player_rebounds":"Rebounds","player_assists":"Assists","player_threes":"3-PT Made","player_points_rebounds_assists":"Pts+Rebs+Asts","player_points_rebounds":"Pts+Rebs","player_points_assists":"Pts+Asts","player_rebounds_assists":"Rebs+Asts","player_blocks":"Blocks","player_steals":"Steals","player_turnovers":"Turnovers"},"on":3},{"key":"americanfootball_ncaaf","name":"College football","stats":{"player_pass_yds":"Pass Yards","player_rush_yds":"Rush Yards","player_reception_yds":"Receiving Yards","player_receptions":"Receptions","player_pass_tds":"Pass TDs","player_pass_attempts":"Pass Attempts","player_pass_completions":"Pass Completions","player_rush_attempts":"Rush Attempts","player_rush_reception_yds":"Rush+Rec Yards","player_pass_interceptions":"INT"},"on":4},{"key":"baseball_mlb","name":"MLB","stats":{"pitcher_strikeouts":"Pitcher Strikeouts","batter_total_bases":"Total Bases","batter_hits_runs_rbis":"Hits+Runs+RBIs","pitcher_outs":"Pitching Outs","pitcher_hits_allowed":"Hits Allowed","pitcher_earned_runs":"Earned Runs Allowed"},"on":4},{"key":"basketball_wnba","name":"WNBA","stats":{"player_points":"Points","player_rebounds":"Rebounds","player_assists":"Assists","player_threes":"3-PT Made","player_points_rebounds_assists":"Pts+Rebs+Asts","player_points_rebounds":"Pts+Rebs","player_points_assists":"Pts+Asts","player_rebounds_assists":"Rebs+Asts","player_blocks":"Blocks","player_steals":"Steals","player_turnovers":"Turnovers"},"on":5}],"sample":[{"id":"sample0","sport_key":"basketball_nba","away_team":"Sample Owls","home_team":"Sample Foxes","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":-119,"point":6.5},{"name":"Under","description":"Player Able","price":-119,"point":6.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Baker","price":-119,"point":17.5},{"name":"Under","description":"Player Baker","price":-119,"point":17.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":116,"point":6.5},{"name":"Under","description":"Player Able","price":-154,"point":6.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Baker","price":-112,"point":17.5},{"name":"Under","description":"Player Baker","price":-118,"point":17.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":122,"point":6.5},{"name":"Under","description":"Player Able","price":-160,"point":6.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":120,"point":6.5},{"name":"Under","description":"Player Able","price":-162,"point":6.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":119,"point":6.5},{"name":"Under","description":"Player Able","price":-164,"point":6.5}]}]}],"minutes":50},{"id":"sample1","sport_key":"basketball_nba","away_team":"Sample Bears","home_team":"Sample Hawks","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Charlie","price":-119,"point":4.5},{"name":"Under","description":"Player Charlie","price":-119,"point":4.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-119,"point":1.5},{"name":"Under","description":"Player Delta","price":-119,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":-119,"point":18.5},{"name":"Under","description":"Player Uniform","price":-119,"point":18.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Charlie","price":110,"point":4.5},{"name":"Under","description":"Player Charlie","price":-140,"point":4.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-125,"point":1.5},{"name":"Under","description":"Player Delta","price":-106,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":117,"point":18.5},{"name":"Under","description":"Player Uniform","price":-155,"point":18.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-120,"point":1.5},{"name":"Under","description":"Player Delta","price":-110,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":120,"point":18.5},{"name":"Under","description":"Player Uniform","price":-158,"point":18.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-122,"point":1.5},{"name":"Under","description":"Player Delta","price":-112,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":118,"point":18.5},{"name":"Under","description":"Player Uniform","price":-160,"point":18.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-123,"point":1.5},{"name":"Under","description":"Player Delta","price":-114,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":117,"point":18.5},{"name":"Under","description":"Player Uniform","price":-162,"point":18.5}]}]}],"minutes":50},{"id":"sample2","sport_key":"basketball_nba","away_team":"Sample Wolves","home_team":"Sample Rams","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-119,"point":5.5},{"name":"Under","description":"Player Echo","price":-119,"point":5.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-152,"point":5.5},{"name":"Under","description":"Player Echo","price":116,"point":5.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-160,"point":5.5},{"name":"Under","description":"Player Echo","price":122,"point":5.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-162,"point":5.5},{"name":"Under","description":"Player Echo","price":120,"point":5.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-163,"point":5.5},{"name":"Under","description":"Player Echo","price":118,"point":5.5}]}]}],"minutes":80},{"id":"sample3","sport_key":"basketball_nba","away_team":"Sample Lions","home_team":"Sample Bulls","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Foxtrot","price":-119,"point":24.5},{"name":"Under","description":"Player Foxtrot","price":-119,"point":24.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":-119,"point":7.5},{"name":"Under","description":"Player Sierra","price":-119,"point":7.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Foxtrot","price":-106,"point":22.5},{"name":"Under","description":"Player Foxtrot","price":-122,"point":22.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":120,"point":7.5},{"name":"Under","description":"Player Sierra","price":-158,"point":7.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":121,"point":7.5},{"name":"Under","description":"Player Sierra","price":-160,"point":7.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":119,"point":7.5},{"name":"Under","description":"Player Sierra","price":-162,"point":7.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":118,"point":7.5},{"name":"Under","description":"Player Sierra","price":-164,"point":7.5}]}]}],"minutes":80},{"id":"sample4","sport_key":"basketball_nba","away_team":"Sample Colts","home_team":"Sample Jays","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-119,"point":11.5},{"name":"Under","description":"Player Golf","price":-119,"point":11.5}]},{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Golf","price":-119,"point":19.5},{"name":"Under","description":"Player Golf","price":-119,"point":19.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-148,"point":11.5},{"name":"Under","description":"Player Golf","price":112,"point":11.5}]},{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Golf","price":-140,"point":19.5},{"name":"Under","description":"Player Golf","price":108,"point":19.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-135,"point":11.5},{"name":"Under","description":"Player Golf","price":105,"point":11.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-137,"point":11.5},{"name":"Under","description":"Player Golf","price":103,"point":11.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-138,"point":11.5},{"name":"Under","description":"Player Golf","price":101,"point":11.5}]}]}],"minutes":110},{"id":"sample5","sport_key":"basketball_nba","away_team":"Sample Tigers","home_team":"Sample Crows","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":-119,"point":2.5},{"name":"Under","description":"Player Hotel","price":-119,"point":2.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":122,"point":2.5},{"name":"Under","description":"Player Hotel","price":-160,"point":2.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":118,"point":2.5},{"name":"Under","description":"Player Hotel","price":-156,"point":2.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":116,"point":2.5},{"name":"Under","description":"Player Hotel","price":-158,"point":2.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":115,"point":2.5},{"name":"Under","description":"Player Hotel","price":-160,"point":2.5}]}]}],"minutes":110},{"id":"sample6","sport_key":"basketball_nba","away_team":"Sample Sharks","home_team":"Sample Pumas","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-119,"point":9.5},{"name":"Under","description":"Player India","price":-119,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Juliet","price":-119,"point":3.5},{"name":"Under","description":"Player Juliet","price":-119,"point":3.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-119,"point":12.5},{"name":"Under","description":"Player Xray","price":-119,"point":12.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-142,"point":9.5},{"name":"Under","description":"Player India","price":110,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Juliet","price":170,"point":3.5},{"name":"Under","description":"Player Juliet","price":-240,"point":3.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-155,"point":12.5},{"name":"Under","description":"Player Xray","price":118,"point":12.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-138,"point":9.5},{"name":"Under","description":"Player India","price":108,"point":9.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-158,"point":12.5},{"name":"Under","description":"Player Xray","price":121,"point":12.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-140,"point":9.5},{"name":"Under","description":"Player India","price":106,"point":9.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-160,"point":12.5},{"name":"Under","description":"Player Xray","price":119,"point":12.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-141,"point":9.5},{"name":"Under","description":"Player India","price":104,"point":9.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-161,"point":12.5},{"name":"Under","description":"Player Xray","price":117,"point":12.5}]}]}],"minutes":140},{"id":"sample7","sport_key":"basketball_nba","away_team":"Sample Elks","home_team":"Sample Crabs","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Kilo","price":-119,"point":14.5},{"name":"Under","description":"Player Kilo","price":-119,"point":14.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Lima","price":-119,"point":7.5},{"name":"Under","description":"Player Lima","price":-119,"point":7.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-119,"point":3.5},{"name":"Under","description":"Player Tango","price":-119,"point":3.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Kilo","price":108,"point":14.5},{"name":"Under","description":"Player Kilo","price":-138,"point":14.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-158,"point":3.5},{"name":"Under","description":"Player Tango","price":120,"point":3.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Lima","price":140,"point":7.5},{"name":"Under","description":"Player Lima","price":-190,"point":7.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-159,"point":3.5},{"name":"Under","description":"Player Tango","price":121,"point":3.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Lima","price":138,"point":7.5},{"name":"Under","description":"Player Lima","price":-192,"point":7.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-161,"point":3.5},{"name":"Under","description":"Player Tango","price":119,"point":3.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Lima","price":137,"point":7.5},{"name":"Under","description":"Player Lima","price":-194,"point":7.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-162,"point":3.5},{"name":"Under","description":"Player Tango","price":117,"point":3.5}]}]}],"minutes":140},{"id":"sample8","sport_key":"basketball_nba","away_team":"Sample Storks","home_team":"Sample Moose","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-119,"point":21.5},{"name":"Under","description":"Player Mike","price":-119,"point":21.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player November","price":-119,"point":4.5},{"name":"Under","description":"Player November","price":-119,"point":4.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-156,"point":21.5},{"name":"Under","description":"Player Mike","price":120,"point":21.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player November","price":114,"point":4.5},{"name":"Under","description":"Player November","price":-146,"point":4.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-154,"point":21.5},{"name":"Under","description":"Player Mike","price":118,"point":21.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-156,"point":21.5},{"name":"Under","description":"Player Mike","price":116,"point":21.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-157,"point":21.5},{"name":"Under","description":"Player Mike","price":114,"point":21.5}]}]}],"minutes":170},{"id":"sample9","sport_key":"basketball_nba","away_team":"Sample Pandas","home_team":"Sample Otters","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":-119,"point":8.5},{"name":"Under","description":"Player Oscar","price":-119,"point":8.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Papa","price":-119,"point":2.5},{"name":"Under","description":"Player Papa","price":-119,"point":2.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":118,"point":8.5},{"name":"Under","description":"Player Oscar","price":-152,"point":8.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Papa","price":-144,"point":2.5},{"name":"Under","description":"Player Papa","price":112,"point":2.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":115,"point":8.5},{"name":"Under","description":"Player Oscar","price":-148,"point":8.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":113,"point":8.5},{"name":"Under","description":"Player Oscar","price":-150,"point":8.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":112,"point":8.5},{"name":"Under","description":"Player Oscar","price":-152,"point":8.5}]}]}],"minutes":170},{"id":"sample10","sport_key":"basketball_nba","away_team":"Sample Lynx","home_team":"Sample Swans","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":-119,"point":31.5},{"name":"Under","description":"Player Quebec","price":-119,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-119,"point":10.5},{"name":"Under","description":"Player Victor","price":-119,"point":10.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":112,"point":31.5},{"name":"Under","description":"Player Quebec","price":-144,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-157,"point":10.5},{"name":"Under","description":"Player Victor","price":120,"point":10.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":110,"point":31.5},{"name":"Under","description":"Player Quebec","price":-140,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-158,"point":10.5},{"name":"Under","description":"Player Victor","price":121,"point":10.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":108,"point":31.5},{"name":"Under","description":"Player Quebec","price":-142,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-160,"point":10.5},{"name":"Under","description":"Player Victor","price":119,"point":10.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":107,"point":31.5},{"name":"Under","description":"Player Quebec","price":-144,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-161,"point":10.5},{"name":"Under","description":"Player Victor","price":117,"point":10.5}]}]}],"minutes":200},{"id":"sample11","sport_key":"basketball_nba","away_team":"Sample Bison","home_team":"Sample Geckos","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-119,"point":9.5},{"name":"Under","description":"Player Romeo","price":-119,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":-119,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-119,"point":4.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-146,"point":9.5},{"name":"Under","description":"Player Romeo","price":114,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":119,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-157,"point":4.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-142,"point":9.5},{"name":"Under","description":"Player Romeo","price":110,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":120,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-159,"point":4.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-144,"point":9.5},{"name":"Under","description":"Player Romeo","price":108,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":118,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-161,"point":4.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-145,"point":9.5},{"name":"Under","description":"Player Romeo","price":106,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":117,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-163,"point":4.5}]}]}],"minutes":200}]};
+const {payouts, strategy, units, unitsDefault, sharp, check, names, levels, tooGood, enough, soon, sports, base} = DATA;
+class FeedError extends Error {} // a problem worth showing in plain words
+
+/* ---- math ---- */
+const sum = list => list.reduce((a, b) => a + b, 0);
+const implied = american => {
+  if (!(Math.abs(american) >= 100)) throw new RangeError("not American odds");
+  return american > 0 ? 100 / (american + 100) : -american / (-american + 100);
+};
+const noVig = (over, under) => { const a = implied(over), b = implied(under); return [a / (a + b), b / (a + b)]; };
+const size = type => +type[0];
+function hitDistribution(probs) {
+  let dist = [1];
+  for (const p of probs) {
+    const next = Array(dist.length + 1).fill(0);
+    dist.forEach((chance, k) => { next[k] += chance * (1 - p); next[k + 1] += chance * p; });
+    dist = next;
+  }
+  return dist;
+}
+const expectedReturn = (type, probs) => { const dist = hitDistribution(probs); return sum(payouts[type].map(([k, pays]) => pays * dist[k])); };
+const breakEven = Object.fromEntries(Object.keys(payouts).map(type => {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (expectedReturn(type, Array(size(type)).fill(mid)) < 1) lo = mid; else hi = mid; }
+  return [type, hi];
+}));
+const bar = Math.min(...strategy.map(t => breakEven[t]));
+
+/* ---- comparing lines ---- */
+function playerKey(name) {
+  const words = name.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replaceAll("-", " ").replace(/[^a-z0-9 ]/g, "").split(" ").filter(Boolean);
+  if (words.length > 2 && ["jr", "sr", "ii", "iii", "iv"].includes(words.at(-1))) words.pop();
+  return words.join(" ");
+}
+function bookLines(book) { // "market\nplayer" -> line -> {Over: price, Under: price}
+  const out = new Map();
+  for (const market of book.markets || []) for (const o of market.outcomes || []) {
+    if (!["Over", "Under"].includes(o.name) || o.point == null || !o.description) continue;
+    const id = market.key + "\n" + playerKey(o.description);
+    if (!out.has(id)) out.set(id, new Map());
+    const lines = out.get(id);
+    if (!lines.has(o.point)) lines.set(o.point, {});
+    lines.get(o.point)[o.name] = o.price;
+  }
+  return out;
+}
+function fairForSide(lines, side, ppLine) { // only the same line, or one that is harder to beat
+  let best = null;
+  for (const [line, prices] of lines || []) {
+    if (prices.Over == null || prices.Under == null || (side === "Over" ? line < ppLine : line > ppLine)) continue;
+    if (!best || Math.abs(line - ppLine) < Math.abs(best.line - ppLine)) best = {line, prices};
+  }
+  if (!best) return null;
+  const {Over: over, Under: under} = best.prices;
+  try {
+    const [o, u] = noVig(over, under), total = implied(over) + implied(under);
+    if (!(total >= .98 && total <= 1.16)) return null; // stale or thinly traded
+    return {line: best.line, over, under, p: side === "Over" ? o : u, exact: best.line === ppLine};
+  } catch { return null; }
+}
+function compareEvent(event, stats) {
+  const books = Object.fromEntries((event.bookmakers || []).map(b => [b.key, b])), pp = books.prizepicks, props = [];
+  if (!pp) return props;
+  const lines = [...sharp, ...check].filter(k => books[k]).map(k => [k, bookLines(books[k])]), shown = {};
+  for (const m of pp.markets || []) for (const o of m.outcomes || []) if (o.description) shown[playerKey(o.description)] = o.description;
+  for (const [id, offered] of bookLines(pp)) for (const [ppLine, sides] of offered) {
+    const [market, player] = id.split("\n");
+    let best = null;
+    for (const side of Object.keys(sides)) {
+      let quotes = [];
+      for (const [key, byProp] of lines) {
+        const q = fairForSide(byProp.get(id), side, ppLine), isSharp = sharp.includes(key);
+        if (q && (q.exact || isSharp)) quotes.push({book: names[key], sharp: isSharp, ...q});
+      }
+      if (!quotes.some(q => q.sharp)) continue;
+      if (quotes.some(q => q.exact && q.sharp)) quotes = quotes.filter(q => q.exact);
+      const p = Math.min(...quotes.map(q => q.p));
+      if (!best || p > best.p) best = {p, side: side === "Over" ? "More" : "Less", books: quotes, exact: quotes.every(q => q.exact)};
+    }
+    if (best) props.push({...best, player: shown[player], player_id: player, market, stat: stats[market] || market, line: ppLine, game_id: event.id,
+      start: event.commence_time, game: `${event.away_team} @ ${event.home_team}`, too_good: best.p > tooGood});
+  }
+  return props;
+}
+
+/* ---- confidence and parlays ---- */
+const wait = m => m < 90 ? `${Math.max(1, Math.floor(m + .5))} min` : `${Math.floor(m / 60 + .5)} hours`;
+function rate(prop, now) {
+  const why = [], add = (ok, text) => why.push({ok, text}), same = prop.books.filter(q => q.exact).map(q => q.book);
+  if (same.length >= enough && prop.p >= bar) add(true, `All ${same.length} sportsbooks clear break-even at this line`);
+  else if (same.length > 1) add(false, `${same.length} sportsbooks have this exact line`);
+  else if (same.length) add(false, `Only ${same[0]} has this exact line`);
+  else add(false, `${prop.books[0].book} favors it even at a harder line (${prop.books[0].line})`);
+  const margin = +((prop.p - bar) * 100).toFixed(1);
+  add(margin >= 2, prop.p >= bar ? `${margin >= 2 ? "Clears" : "Barely clears"} break-even by ${margin.toFixed(1)} points` : "Below break-even");
+  const minutes = (Date.parse(prop.start) - now) / 60000, close = minutes <= soon;
+  add(close, `Starts in ${wait(minutes)}, so ${close ? "there is less time for news to" : "news can still"} change it`);
+  let score = why.filter(w => w.ok).length;
+  if (prop.too_good) { score = 0; why.unshift({ok: false, text: "Looks too good, so check for injury news or a moved line"}); }
+  return {...prop, score, level: levels[score], why};
+}
+function pickLegs(pool, n, floor, perGame) {
+  const chosen = [], players = new Set(), games = new Map();
+  for (const prop of pool) {
+    const g = prop.game_id;
+    if (prop.p < floor || players.has(prop.player_id) || (games.get(g) || 0) >= perGame) continue;
+    if (chosen.length === n - 1 && games.size === 1 && games.has(g)) continue; // needs two teams
+    chosen.push(prop); players.add(prop.player_id); games.set(g, (games.get(g) || 0) + 1);
+    if (chosen.length === n) return chosen;
+  }
+  return null;
+}
+function parlay(type, legs) {
+  const probs = legs.map(l => l.p), n = legs.length, dist = hitDistribution(probs), pays = payouts[type], trust = sum(legs.map(l => l.score)) / n;
+  return {id: type + ":" + legs.map(l => `${l.player_id} ${l.stat}`).sort().join("|"), type, legs, edge: expectedReturn(type, probs) - 1,
+    break_even: breakEven[type], average: sum(probs) / n, level: trust < 1.5 || legs.some(l => l.too_good) ? "Low" : trust >= 2.5 ? "High" : "Medium",
+    profit: sum(pays.filter(([, m]) => m > 1).map(([k]) => dist[k])), top_payout: pays.find(([k]) => k === n)[1],
+    outcomes: pays.map(([hits, m]) => ({hits, chance: dist[hits], pays: m})), units: units[n] || unitsDefault, same_game: new Set(legs.map(l => l.game_id)).size < n};
+}
+function buildParlays(props, {types, cushion, perGame, risky, minScore}) {
+  const pool = props.filter(p => p.too_good ? risky : p.score >= minScore).sort((a, b) => b.score - a.score || b.p - a.p), parlays = [];
+  for (const type of types) {
+    let left = pool, legs;
+    while ((legs = pickLegs(left, size(type), breakEven[type] + cushion, perGame))) {
+      parlays.push(parlay(type, legs));
+      const used = new Set(legs.map(l => l.player_id));
+      left = left.filter(x => !used.has(x.player_id));
+    }
+  }
+  parlays.sort((a, b) => levels.indexOf(b.level) - levels.indexOf(a.level) || b.edge - a.edge);
+  const best = new Set(parlays[0]?.legs.map(l => l.player_id));
+  parlays.forEach((p, i) => p.shares = i && p.legs.filter(l => best.has(l.player_id)).length);
+  return parlays;
+}
+function checkProp(over, under) {
+  const [o, u] = noVig(over, under), best = Math.max(o, u);
+  return {over: o, under: u, side: o >= u ? "More" : "Less", works: strategy.filter(t => best >= breakEven[t])};
+}
+
+/* ---- this browser's key and last scan ---- */
+const kept = {};
+const recall = name => { if (!(name in kept)) try { kept[name] = JSON.parse(localStorage["cutline." + name] || "null"); } catch { kept[name] = null; } return kept[name]; };
+const keep = (name, value) => { kept[name] = value; try { localStorage["cutline." + name] = JSON.stringify(value); } catch {} };
+
+/* ---- The Odds API ---- */
+let remaining = null;
+const stamp = ms => new Date(ms).toISOString().slice(0, 19) + "Z";
+async function get(path, params = {}, key = recall("key")) {
+  if (!key) throw new FeedError("Add your Odds API key first.");
+  let res, data = null;
+  try { res = await fetch(`${base}${path}?${new URLSearchParams({apiKey: key, ...params})}`, {credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(25000)}); }
+  catch { throw new FeedError("Couldn't reach The Odds API. Check your connection, then try again."); }
+  const left = res.headers.get("x-requests-remaining");
+  if (left != null) remaining = Math.trunc(left);
+  try { data = await res.json(); } catch {}
+  if (res.ok && data) return data;
+  if (data?.error_code === "OUT_OF_USAGE_CREDITS") throw new FeedError("Your Odds API credits are used up for this month.");
+  if (res.status === 401) throw new FeedError("The Odds API rejected that key. Check that you copied all of it.");
+  if (res.status === 429) throw new FeedError("The Odds API is limiting requests. Wait a minute, then scan again.");
+  throw new FeedError(`The Odds API returned an error (${[res.status, data?.error_code].filter(Boolean).join(" ")}).`);
+}
+const getProps = (sport, game, markets) => get(`/sports/${sport}/events/${encodeURIComponent(game)}/odds`,
+  {bookmakers: ["prizepicks", ...sharp, ...check].join(","), markets: markets.join(","), oddsFormat: "american"});
+
+/* ---- what the page asks for ---- */
+const QUALITY = {High: 3, Medium: 2, Any: 0};
+const rules = o => ({types: (o.types || strategy).filter(t => payouts[t]), cushion: +(o.cushion ?? .5) / 100, perGame: +(o.per_game ?? 1), risky: !!o.risky, minScore: QUALITY[o.quality] ?? 2});
+function waiting(props) {
+  const starts = props.filter(p => p.score === 2 && !p.too_good && !p.why.at(-1).ok).map(p => p.start).sort();
+  return starts.length < 2 ? null : {count: starts.length, at: new Date(Date.parse(starts.slice(0, 5).at(-1)) - soon * 60000).toISOString()};
+}
+function withParlays(scan, options) {
+  if (!scan) return null;
+  const now = Date.now(), props = scan.props.filter(p => p.start > stamp(now)).map(p => rate(p, now)).sort((a, b) => b.p - a.p);
+  return {...scan, props, started: scan.props.length - props.length, parlays: buildParlays(props, rules(options)), waiting: waiting(props)};
+}
+function sampleScan() {
+  const props = DATA.sample.flatMap(e => compareEvent({...e, commence_time: stamp(Date.now() + e.minutes * 60000)}, sports[0].stats));
+  return {sport: "Sample", at: new Date().toISOString(), scanned: DATA.sample.length, on_prizepicks: DATA.sample.length, problem: null, sample: true, props};
+}
+const statsOf = sport => { const s = sports.find(s => s.key === sport); if (!s) throw new FeedError("Pick a sport first."); return s; };
+
+const actions = {
+  state: body => ({web: true, on_phone: false, has_key: !!recall("key"), sports, scan: withParlays(recall("scan"), body),
+    types: strategy.map(name => ({name, break_even: breakEven[name]}))}),
+  async key({key}) {
+    key = String(key || "").trim();
+    if (!key) throw new FeedError("Paste your key first.");
+    const live = new Set((await get("/sports", {}, key)).map(s => s.key));
+    keep("key", key);
+    return {active: sports.map(s => s.key).filter(k => live.has(k)), remaining};
+  },
+  async games({sport, hours}) {
+    const now = Date.now(), found = await get(`/sports/${statsOf(sport).key}/events`, {commenceTimeFrom: stamp(now), commenceTimeTo: stamp(now + hours * 3600000)});
+    found.sort((a, b) => a.commence_time < b.commence_time ? -1 : a.commence_time > b.commence_time ? 1 : 0);
+    return {remaining, games: found.map(g => ({id: g.id, game: `${g.away_team} @ ${g.home_team}`, start: g.commence_time}))};
+  },
+  async scan(body) {
+    const {key: sport, name, stats} = statsOf(body.sport), markets = body.markets.filter(m => stats[m]), props = [];
+    if (!markets.length || !body.games.length) throw new FeedError("Pick at least one game and one stat.");
+    let scanned = 0, on_prizepicks = 0, problem = null;
+    for (const game of body.games) {
+      let event;
+      try { event = await getProps(sport, game, markets); }
+      catch (e) { if (!scanned) throw e; problem = `Stopped after ${scanned} of ${body.games.length} games. ${e.message}`; break; }
+      scanned++; on_prizepicks += (event.bookmakers || []).some(b => b.key === "prizepicks") ? 1 : 0;
+      props.push(...compareEvent(event, stats));
+    }
+    const scan = {sport: name, sport_key: sport, at: new Date().toISOString(), scanned, on_prizepicks, props, problem, sample: false};
+    keep("scan", scan);
+    return {remaining, scan: withParlays(scan, body)};
+  },
+  async recheck(body) {
+    const scan = recall("scan"), old = withParlays(scan, body)?.parlays.find(p => p.id === body.id), need = rules(body), wanted = new Map(), fresh = [], changes = [];
+    if (!old) throw new FeedError("That parlay has changed, probably because a game started. Reload and pick again.");
+    for (const l of old.legs) wanted.set(l.game_id, [...new Set([...wanted.get(l.game_id) || [], l.market])]);
+    for (const [game, markets] of wanted) fresh.push(...compareEvent(await getProps(scan.sport_key, game, markets), statsOf(scan.sport_key).stats));
+    const next = {...scan, props: [...scan.props.filter(p => !wanted.get(p.game_id)?.includes(p.market)), ...fresh]}, now = withParlays(next, body).props;
+    for (const l of old.legs) {
+      const n = now.find(p => p.player_id === l.player_id && p.market === l.market);
+      if (!n) changes.push(`${l.player} is off the board.`);
+      else if (n.side !== l.side) changes.push(`${l.player} is no longer a good ${l.side}: the odds don't favor it now.`);
+      else if (n.line !== l.line) changes.push(`${l.player}'s line moved from ${l.line} to ${n.line}.`);
+      else if (n.p < old.break_even + need.cushion || n.score < need.minScore) changes.push(`${l.player} is down to ${(n.p * 100).toFixed(1)}% and ${n.level} confidence.`);
+    }
+    next.rechecked = {id: old.id, at: new Date().toISOString(), changes};
+    keep("scan", next);
+    return {remaining, scan: withParlays(next, body)};
+  },
+  sample: body => ({scan: withParlays(sampleScan(), body)}),
+  rebuild: body => ({scan: withParlays(body.sample ? sampleScan() : recall("scan"), body)}),
+  check({over, under}) {
+    try { return checkProp(over === "" ? NaN : +over, under === "" ? NaN : +under); }
+    catch { throw new FeedError("Enter both prices as American odds, like 116 and -154."); }
+  },
+};
+globalThis.engine = async (action, body) => {
+  try { return await actions[action](body); }
+  catch (e) { if (e instanceof FeedError) throw e; console.error(e); throw new Error("Something went wrong. Reload the page and try again."); }
+};
+globalThis.engine.parts = {compareEvent, rate, buildParlays, checkProp, breakEven};
+}
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
+const odds = n => (n > 0 ? "+" : "") + n;
+const money = n => "$" + (Number.isInteger(n) ? n.toLocaleString() : n.toFixed(2));
+const when = iso => new Date(iso).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+const WORDS = {2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six"};
+const either = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " or " + a.at(-1);
+const saved = (() => { try { return JSON.parse(localStorage.parlays || "{}"); } catch { return {}; } })();
+const remember = change => { Object.assign(saved, change); try { localStorage.parlays = JSON.stringify(saved); } catch {} };
+let state, scan, chosen, gamesRequest = 0;
+
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; }
+const text = (tag, textContent, className = "") => el(tag, {textContent, className});
+const icon = id => { const t = document.createElement("template"); t.innerHTML = `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`; return t.content.firstChild; };
+const pips = (score, level) => { const s = el("span", {className: "pips", title: level + " confidence"}, ...[0, 1, 2].map(i => text("i", "", i < score ? "on" : ""))); s.setAttribute("role", "img"); s.setAttribute("aria-label", level + " confidence"); return s; };
+
+async function call(action, body = {}) {
+  let res, data;
+  if (window.engine) data = await engine(action, body); // the website, where engine.js replaces app.py
+  else {
+    try { res = await fetch("api/" + action, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); }
+    catch { throw new Error(state?.on_phone ? "Can't reach your computer. Check that it's awake, Cutline is running and you're on the same Wi-Fi." : "Cutline isn't running. Start app.py again, then reload this page."); }
+    data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+  }
+  if (data.remaining != null) $("credits").textContent = `${data.remaining.toLocaleString()} credits left`;
+  return data;
+}
+const notice = msg => { $("notice").firstChild.textContent = msg || ""; $("notice").hidden = !msg; };
+$("notice").lastChild.onclick = () => notice("");
+async function attempt(fn) { notice(""); try { await fn(); } catch (e) { notice(e.message); } }
+const ticked = id => [...$(id).querySelectorAll("input:checked")].map(i => i.value);
+const chip = (value, label, checked) => el("label", {}, el("input", {type: "checkbox", value, checked}), text("span", label));
+const rules = () => ({types: ticked("types"), cushion: $("cushion").value, per_game: $("per_game").value, quality: $("quality").value, risky: $("risky").checked});
+
+/* ---- the dock: what to scan ---- */
+function showStats() {
+  const s = state.sports.find(s => s.key === $("sport").value), mine = saved.stats?.[s.key];
+  $("stats").replaceChildren(...Object.entries(s.stats).map(([k, n], i) => chip(k, n, mine ? mine.includes(k) : i < s.on)));
+}
+function showCost(message) {
+  const games = ticked("games").length, stats = ticked("stats").length, cost = games * stats;
+  $("scan").disabled = !cost;
+  $("cost").textContent = message || (cost ? `${games} game${games > 1 ? "s" : ""}, up to ${cost} credits`
+    : $("games").querySelector("input") ? "Pick a game and a stat in Options" : "No games in this window. Try a longer one.");
+}
+async function loadGames() {
+  const mine = ++gamesRequest;
+  $("games").replaceChildren(); showCost("Loading games");
+  try {
+    const {games} = await call("games", {sport: $("sport").value, hours: $("hours").value});
+    if (mine !== gamesRequest) return;
+    $("games").replaceChildren(...games.map((g, i) => chip(g.id, `${g.game}, ${when(g.start)}`, i < 12)));
+    showCost();
+  } catch (e) { if (mine === gamesRequest) { showCost("Couldn't load games"); notice(e.message); } }
+}
+function showKeyForm(on) { $("key-form").hidden = !on; $("controls").hidden = on; if (!on) loadGames(); }
+
+/* ---- one parlay: cards, ticket, reasons ---- */
+function deal(cards, dim) {
+  const n = cards.length;
+  $("fan").dataset.n = n; $("fan").style.opacity = dim ? .45 : 1;
+  $("fan").replaceChildren(...cards.map((c, i) => { const li = el("li", {}, c); li.style.setProperty("--o", i - (n - 1) / 2); return li; }));
+}
+function faceDown(dim) { deal([1, 2, 3, 4, 5, 6].map(() => { const c = text("div", "", "card back"); c.append(icon("mark")); return c; }), dim); }
+function card(l, i) {
+  const c = el("button", {className: "card"}, text("b", l.player),
+    el("span", {className: `way ${l.side}`}, icon(l.side), l.side), text("span", String(l.line), "big num"), text("span", l.stat.replaceAll("+", "+\u200b"), "stat"),
+    el("span", {className: "foot num"}, pct(l.p), pips(l.score, l.level)));
+  c.onclick = () => { const row = $("picks").children[i]; row.scrollIntoView({block: "center"}); row.classList.remove("here"); void row.offsetWidth; row.classList.add("here"); };
+  return c;
+}
+const price = b => `${b.book} ${odds(b.over)} / ${odds(b.under)}${b.exact ? "" : ` at ${b.line}`}`;
+const books = l => price(l.books[0]) + (l.books.length > 1 ? `, plus ${l.books.length - 1} more` : "");
+function reasons(l) {
+  return el("article", {className: "pick"},
+    text("h3", l.player), text("span", pct(l.p), "pct num"),
+    text("span", `${l.side} ${l.line} ${l.stat}`, `take ${l.side}`), el("span", {className: "lvl"}, l.level, pips(l.score, l.level)),
+    el("ul", {}, ...l.why.map((w, i) => { const bad = l.too_good && !i; return el("li", {className: bad ? "bad" : w.ok ? "ok" : ""}, icon(bad ? "bad" : w.ok ? "yes" : "no"), w.text); })),
+    text("p", `${l.game}, ${when(l.start)}`, "dim"),
+    l.books.length < 2 ? text("p", books(l), "dim num")
+      : el("details", {className: "dim num"}, text("summary", `Over / under at ${l.books.length} sportsbooks`), ...l.books.map(b => text("div", price(b)))));
+}
+function showPayouts() {
+  if (!chosen) return;
+  const p = chosen, n = p.legs.length, entry = Math.max(1, +$("entry").value || 10), lose = 1 - p.outcomes.reduce((t, o) => t + o.chance, 0);
+  const row = (label, amount, chance) => el("div", {}, text("dt", label), text("dd", amount), text("dd", pct(chance)));
+  $("t-rows").replaceChildren(...p.outcomes.map(o => row(o.hits === n ? `All ${n} hit` : `${o.hits} hit`, money(Math.round(entry * o.pays * 100) / 100), o.chance)), row("Anything less", "$0", lose));
+}
+function choose(p) {
+  chosen = p;
+  const n = p.legs.length, fact = (dt, dd) => el("div", {}, text("dt", dt), text("dd", dd));
+  [...$("swap").children].forEach((b, i) => b.setAttribute("aria-pressed", scan.parlays[i] === p));
+  $("headline").replaceChildren(`${WORDS[n]} picks made the `, text("em", "cut.", "lit"));
+  $("sub").textContent = `${p.type}. Pays ${p.top_payout}x if all ${WORDS[n].toLowerCase()} hit, with about ${/^(8|11|18)/.test(pct(p.profit, 0)) ? "an" : "a"} ${pct(p.profit, 0)} chance to make a profit.`;
+  deal(p.legs.map(card));
+  $("t-type").textContent = p.type; $("t-pays").textContent = `${p.top_payout}x`; $("t-level").replaceChildren(p.level, el("br"), "confidence");
+  $("t-facts").replaceChildren(fact("Estimated edge", "+" + pct(p.edge)), fact("Chance to profit", pct(p.profit, 0)), fact("Average pick", pct(p.average)), fact("Needs", pct(p.break_even)), fact("Suggested bet", p.units));
+  const warnings = [p.same_game && "Has picks from the same game, so PrizePicks may pay less than this.", p.shares && `Shares ${p.shares} pick${p.shares > 1 ? "s" : ""} with the top parlay. Entering both puts more on the same players.`].filter(Boolean);
+  $("t-warn").textContent = warnings.join(" "); $("t-warn").hidden = !warnings.length;
+  const cost = new Set(p.legs.map(l => l.game_id + l.market)).size, again = scan.rechecked, mine = again && (again.id === p.id || !scan.parlays.some(x => x.id === again.id) && p === scan.parlays[0]);
+  $("recheck").hidden = scan.sample; $("save").hidden = scan.sample || state.web; $("recheck").disabled = false; $("recheck").textContent = `Recheck odds (${cost} credit${cost > 1 ? "s" : ""})`;
+  $("t-check").hidden = !mine; $("t-check").className = mine && again.changes.length ? "changed" : "";
+  $("t-check").textContent = !mine ? "" : `Rechecked at ${when(again.at)}. ` + (!again.changes.length ? `All ${n} picks still hold up.` : again.changes.join(" ") + (again.id === p.id ? "" : " That parlay is gone, so this is the best one now."));
+  $("save").disabled = false; $("save").textContent = "Save to Obsidian";
+  showPayouts();
+  $("picks").replaceChildren(...p.legs.map(reasons));
+}
+
+/* ---- everything from a scan ---- */
+function show(next) {
+  scan = next;
+  $("status").textContent = !scan ? "Ready to scan" : scan.sample ? "Sample players" : `${scan.sport} odds, ${when(scan.at)}`;
+  if (scan?.problem) notice(scan.problem);
+  const parlays = scan?.parlays || [];
+  $("why").hidden = !parlays.length;
+  $("found").textContent = parlays.length < 2 ? "" : `${parlays.length} parlays, most trusted first. Ones of the same type never share a player, but different types can, so one miss can sink several.`;
+  $("all-parlays").hidden = parlays.length <= 8; $("all-parlays").textContent = `Show all ${parlays.length} parlays`;
+  $("swap").replaceChildren(...parlays.map((p, i) => {
+    const b = el("button", {}, text("b", p.type), text("b", `${p.top_payout}x`, "num"), text("small", `${p.level} confidence`), text("small", `+${pct(p.edge, 0)} edge`, "num"));
+    b.onclick = () => choose(p); b.hidden = i > 7; return b;
+  }));
+  if (parlays.length) choose(parlays.find(p => p.id === chosen?.id) || parlays[0]);
+  else {
+    chosen = null; faceDown(!!scan);
+    $("headline").replaceChildren(scan ? "Nothing made the " : "See what makes the ", text("em", "cut.", "lit"));
+    $("sub").textContent = !scan ? "Pick a sport and a time window below. Cutline compares PrizePicks with the sportsbooks and deals you full parlays."
+      : scan.props.length ? (scan.waiting ? `Not enough strong picks yet, but ${scan.waiting.count} more could reach High confidence around ${when(scan.waiting.at)}, once their games are close. Scan again then.`
+        : "Not enough strong picks for a full parlay right now. Try more stats or games, or scan again closer to game time.")
+      : !scan.on_prizepicks ? "PrizePicks has no lines posted for these games and stats yet. Try again closer to game time."
+      : scan.started ? "Every game from the last scan has started. Run a new one." : "No sportsbook prices matched the PrizePicks props in these games.";
+  }
+  showBoard();
+}
+function showBoard(all) {
+  const props = scan?.props || [], bar = Math.min(...state.types.map(t => t.break_even)), out = props.filter(l => l.p < bar), few = all ? out : out.slice(0, 9);
+  const row = l => el("li", {}, text("b", l.player), text("span", pct(l.p), "num"), text("span", `${l.side} ${l.line} ${l.stat}`),
+    l.p < bar ? text("span", "") : l.too_good ? text("span", "Check the news", "hot") : pips(l.score, l.level), text("span", books(l), "dim num"));
+  $("board").hidden = !props.length;
+  $("board-note").textContent = `The best parlay types break even when picks hit ${pct(bar)} of the time. Everything above the line beats that.`;
+  $("cut").textContent = `The cut: ${pct(bar)}`;
+  $("in").replaceChildren(...props.filter(l => l.p >= bar).map(row)); $("out").replaceChildren(...few.map(row));
+  $("show-all").hidden = few.length === out.length; $("show-all").textContent = `Show all ${out.length} below the cut`;
+}
+
+/* ---- wiring ---- */
+$("show-all").onclick = () => showBoard(true);
+const allParlays = () => { [...$("swap").children].forEach(b => b.hidden = false); $("all-parlays").hidden = true; };
+$("all-parlays").onclick = allParlays;
+$("sport").onchange = () => { remember({sport: $("sport").value}); showStats(); loadGames(); };
+$("hours").onchange = () => { remember({hours: $("hours").value}); loadGames(); };
+$("stats").onchange = () => { remember({stats: {...saved.stats, [$("sport").value]: ticked("stats")}}); showCost(); };
+$("games").onchange = () => showCost();
+$("open-options").onclick = () => { $("options").showModal(); $("options").scrollTop = 0; };
+$("close-options").onclick = () => $("options").close();
+$("options").onclick = $("phone").onclick = e => { const d = e.currentTarget, r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); };
+$("open-phone").onclick = () => attempt(async () => {
+  $("open-phone").disabled = true;
+  try {
+    const {link, qr} = await call("phone", {on: true});
+    $("phone-link").textContent = link; $("phone-qr").hidden = !qr; $("phone-qr").src = "data:image/png;base64," + qr;
+    $("phone").showModal();
+  } finally { $("open-phone").disabled = false; }
+});
+$("close-phone").onclick = () => $("phone").close();
+$("stop-phone").onclick = () => { $("phone").close(); attempt(async () => { await call("phone", {on: false}); notice("The phone link is off. Turning it on again makes a new link."); }); };
+$("change-key").onclick = () => { $("options").close(); showKeyForm(true); $("key").focus(); };
+const setEntry = v => { if (v) $("entry").value = v; remember({entry: $("entry").value}); showPayouts(); };
+$("entry").oninput = () => setEntry();
+$("more").onclick = () => setEntry((+$("entry").value || 0) + 5);
+$("less").onclick = () => setEntry(Math.max(1, (+$("entry").value || 0) - 5));
+$("types").onchange = $("quality").onchange = $("cushion").onchange = $("per_game").onchange = $("risky").onchange = () => {
+  remember({rules: rules()});
+  if (scan) attempt(async () => show((await call("rebuild", {...rules(), sample: scan.sample})).scan));
+};
+async function copyText(words) {
+  if (navigator.clipboard) return navigator.clipboard.writeText(words);
+  const box = el("textarea", {value: words, readOnly: true}); // phones only allow the line above on https pages
+  box.style.cssText = "position:fixed;top:0;opacity:0;font-size:16px"; document.body.append(box);
+  box.select(); box.setSelectionRange(0, words.length);
+  const done = document.execCommand("copy"); box.remove();
+  if (!done) throw new Error("blocked");
+}
+$("copy").onclick = async () => {
+  const p = chosen, lines = p.legs.map(l => `${l.player}: ${l.side} ${l.line} ${l.stat} (${pct(l.p, 0)})`);
+  try { await copyText([`${p.type} (pays ${p.top_payout}x, ${p.level.toLowerCase()} confidence)`, ...lines].join("\n")); $("copy").textContent = "Copied"; }
+  catch { $("copy").textContent = "Copy was blocked"; }
+  setTimeout(() => $("copy").textContent = "Copy picks", 1800);
+};
+$("recheck").onclick = () => attempt(async () => {
+  const p = chosen, open = $("all-parlays").hidden; $("recheck").disabled = true; $("recheck").textContent = "Rechecking"; document.body.dataset.busy = 1;
+  try {
+    const next = (await call("recheck", {...rules(), id: p.id})).scan;
+    if (!next.parlays.some(x => x.id === p.id)) chosen = null;
+    show(next); if (open) allParlays();
+    if (!next.parlays.length) notice(next.rechecked.changes.join(" "));
+  } catch (e) { choose(p); throw e; }
+  finally { delete document.body.dataset.busy; }
+});
+$("save").onclick = () => attempt(async () => {
+  const p = chosen; $("save").disabled = true;
+  try { await call("save", {...rules(), id: p.id}); if (p === chosen) $("save").textContent = "Saved"; }
+  catch (e) { $("save").disabled = false; throw e; }
+});
+$("key-form").onsubmit = e => { e.preventDefault(); attempt(async () => {
+  const {active} = await call("key", {key: $("key").value});
+  $("key").value = "";
+  if (active.length && !active.includes($("sport").value) && state.sports.some(s => s.key === active[0])) { $("sport").value = active[0]; showStats(); }
+  showKeyForm(false);
+  if (scan?.sample) show(null);
+}); };
+$("scan").onclick = () => attempt(async () => {
+  $("scan").disabled = true; $("scan").textContent = "Comparing"; document.body.dataset.busy = 1; scrollTo(0, 0); faceDown();
+  const before = scan;
+  try { show((await call("scan", {...rules(), sport: $("sport").value, markets: ticked("stats"), games: ticked("games")})).scan); }
+  catch (e) { show(before); throw e; }
+  finally { delete document.body.dataset.busy; $("scan").textContent = "Find parlays"; showCost(); }
+});
+let checkTimer, checkRequest = 0;
+async function check() {
+  const mine = ++checkRequest, set = (o, u, side, words) => { $("over-p").textContent = o; $("under-p").textContent = u; $("over-side").className = side === "More" ? "win" : ""; $("under-side").className = side === "Less" ? "win" : ""; $("verdict").textContent = words; };
+  try {
+    const r = await call("check", {over: $("over").value.trim(), under: $("under").value.trim()});
+    if (mine !== checkRequest) return;
+    set(`${pct(r.over)} fair chance`, `${pct(r.under)} fair chance`, r.side, r.works.length ? `${r.side} makes the cut. It's strong enough for a ${either(r.works)}.` : `${r.side} is the better side, but it misses the cut. Skip it.`);
+  } catch (e) { if (mine === checkRequest) set("", "", "", e.message); }
+}
+$("over").oninput = $("under").oninput = () => { clearTimeout(checkTimer); checkTimer = setTimeout(check, 350); };
+$("over").onfocus = $("under").onfocus = e => e.target.select();
+
+attempt(async () => {
+  state = await call("state", saved.rules || {});
+  $("sport").replaceChildren(...state.sports.map(s => el("option", {value: s.key, textContent: s.name})));
+  $("sport").value = state.sports.some(s => s.key === saved.sport) ? saved.sport : state.sports[0].key;
+  $("types").replaceChildren(...state.types.map(t => chip(t.name, t.name, saved.rules ? saved.rules.types.includes(t.name) : true)));
+  if (saved.hours) $("hours").value = saved.hours;
+  if (saved.entry) $("entry").value = saved.entry;
+  if (saved.rules) { $("cushion").value = saved.rules.cushion; $("per_game").value = saved.rules.per_game; $("quality").value = saved.rules.quality || "Medium"; $("risky").checked = !!saved.rules.risky; }
+  $("open-phone").hidden = state.on_phone || state.web; $("change-key").hidden = state.on_phone;
+  if (state.web) $("key-form").querySelector("p").append(" It stays in this browser.");
+  if (state.on_phone) $("key-form").replaceChildren(text("p", "These are sample players. For real ones, add your Odds API key on your computer, then reload this page.", "dim"));
+  showStats(); showKeyForm(!state.has_key); check();
+  show(state.scan || (state.has_key ? null : (await call("sample", rules())).scan));
+});
+}
+</script>
+
+<script>
+/* The cut itself: a molten filament drawn wherever a .line-at box is on screen. It runs hotter during a scan. */
+{
+const canvas = document.getElementById("scene"), gl = canvas.getContext("webgl", {alpha: true, antialias: false});
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches, spots = [...document.querySelectorAll(".line-at")];
+const FRAG = `precision highp float;
+uniform vec2 uRes; uniform float uPx, uT, uHot; uniform vec2 uY, uOn;
+float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.0-15.0)+10.0); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+float wave(float x,float s){ return (noise(vec2(x*0.0031+s,uT*0.16+s))-0.5)*44.0+(noise(vec2(x*0.0105-uT*0.12,s+4.0))-0.5)*13.0; }
+float girth(float x,float s){ float k=noise(vec2(x*0.0062-uT*0.13,s+9.0+uT*0.05)); float j=noise(vec2(x*0.021+uT*0.21,s+2.0)); return 3.4+36.0*k*k*k+3.4*j+uHot*5.0*k; }
+vec3 ramp(float u){ return u<0.5?mix(vec3(1.0,0.74,0.42),vec3(1.0,0.40,0.20),u*2.0):mix(vec3(1.0,0.40,0.20),vec3(1.0,0.20,0.44),u*2.0-1.0); }
+vec3 irid(float t){ return vec3(0.62,0.40,0.46)+vec3(0.38,0.36,0.40)*cos(6.28318*(vec3(t)+vec3(0.02,0.20,0.42))); }
+void main(){
+  vec2 p=gl_FragCoord.xy/uPx; p.y=uRes.y-p.y; vec3 col=vec3(0.0); float a=0.0;
+  for(int i=0;i<2;i++){
+    if(uOn[i]<0.5||abs(p.y-uY[i])>420.0) continue;
+    float s=float(i)*17.0, c=uY[i]+wave(p.x,s), slope=(wave(p.x+3.0,s)-wave(p.x-3.0,s))/6.0, r=girth(p.x,s), bulge=(girth(p.x+3.0,s)-girth(p.x-3.0,s))/6.0;
+    float d=(p.y-c)/sqrt(1.0+slope*slope), u=clamp(p.x/uRes.x+(noise(vec2(p.x*0.004,uT*0.1))-0.5)*0.25,0.0,1.0); vec3 hue=ramp(u);
+    float g=exp(-abs(d)/22.0)*0.46+exp(-abs(d)/80.0)*(0.25+0.10*uHot)+exp(-abs(d)/190.0)*0.10; g*=0.75+0.5*r/18.0; g*=smoothstep(420.0,260.0,abs(p.y-uY[i]));
+    g+=(hash(gl_FragCoord.xy)-0.5)*0.008*step(0.004,g); vec3 glow=max(hue*g,0.0);
+    float cell=floor(p.x/19.0), h1=hash(vec2(cell,3.1+s)), h2=hash(vec2(cell,7.7+s));
+    if(h1>0.55){ float life=fract(uT*(0.05+0.09*h2)*(1.0+uHot)+h1*9.0); vec2 q=vec2((cell+0.2+0.6*h2)*19.0+sin(uT*0.8+h1*40.0)*3.0, uY[i]-life*(130.0+130.0*h2)); glow+=hue*smoothstep(1.5+h2,0.0,length(p-q))*(1.0-life)*0.85; }
+    col+=glow; a=max(a,max(glow.r,max(glow.g,glow.b)));
+    float v=clamp(d/r,-1.0,1.0), nz=sqrt(max(1.0-v*v,0.0)); vec3 N=normalize(vec3(-bulge*1.4+slope*v,-v,nz+0.02));
+    float lit=smoothstep(-0.8,0.9,-v*0.8+0.25+(noise(vec2(p.x*0.02,p.y*0.05+uT*0.3))-0.5)*0.7), fr=pow(1.0-nz,2.0);
+    vec3 body=mix(hue*vec3(0.62,0.30,0.42),hue*1.12+vec3(0.08,0.10,0.06),lit); body=mix(body,irid(fr*0.6+u*0.7+uT*0.03),fr*0.75);
+    body+=pow(max(dot(N,normalize(vec3(0.25,0.75,0.75))),0.0),46.0)*vec3(1.0,0.96,0.88)*0.95;
+    float k=smoothstep(r+0.8,r-0.8,abs(d)); col=mix(col,body,k); a=mix(a,1.0,k);
+  }
+  gl_FragColor=vec4(min(col,vec3(1.0)),clamp(a,0.0,1.0));
+}`;
+const program = gl && (() => {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position=vec4(a,0.0,1.0); }"], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
+  gl.linkProgram(p);
+  if (gl.getProgramParameter(p, gl.LINK_STATUS)) return p;
+  console.error("line shader: " + p && gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join("\n"));
+})();
+if (!program) document.body.classList.add("no-gl");
+else {
+  gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.bindAttribLocation(program, 0, "a"); const at = gl.getAttribLocation(program, "a"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+  const u = Object.fromEntries(["uRes", "uPx", "uT", "uHot", "uY", "uOn"].map(n => [n, gl.getUniformLocation(program, n)]));
+  let t = 12, last = 0, hot = 0, blank = false;
+  const frame = now => {
+    requestAnimationFrame(frame);
+    const dt = Math.min((now - last) / 1000, .05); last = now;
+    hot += ((document.body.dataset.busy ? 1 : 0) - hot) * Math.min(1, dt * 3); if (!still) t += dt * (1 + hot * 3);
+    const W = canvas.clientWidth, H = canvas.clientHeight, px = Math.min(devicePixelRatio, 1.5), w = Math.round(W * px), h = Math.round(H * px);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+    const rects = spots.map(s => s.getBoundingClientRect()), ys = rects.map(r => r.top + r.height / 2), on = rects.map((r, i) => r.height && ys[i] > -420 && ys[i] < H + 420 ? 1 : 0);
+    if (!on.some(Boolean) && blank) return;
+    blank = !on.some(Boolean);
+    gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uPx, px); gl.uniform1f(u.uT, t); gl.uniform1f(u.uHot, hot); gl.uniform2f(u.uY, ...ys); gl.uniform2f(u.uOn, ...on);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
