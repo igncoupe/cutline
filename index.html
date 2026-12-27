@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OvHjULtHOo7f5dFjAKZSJvGkfvzTRI445MkMyQxodAk=' 'sha256-vKXylewXylSuigYdHwWDpl2JJjg4ZyWY32lVCx4/nKg=' 'sha256-AoU+04Yw1h7ZHsE76SuXqYOs2zNanBtH0HDtmMxYiSM='; connect-src https://api.the-odds-api.com; img-src data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-q3mEx97xxm7lhe5YlFBnJ0rjryDKF9IpyqLbwDyLo7M=' 'sha256-h0zg/XrzsTFJ4ZADNiKoC5ECsIx0T4WfdFTeRsKKjv4=' 'sha256-AoU+04Yw1h7ZHsE76SuXqYOs2zNanBtH0HDtmMxYiSM='; connect-src https://api.the-odds-api.com; img-src data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0809">
-<meta name="description" content="Compares PrizePicks lines with the sportsbooks and builds full parlays, with the reasons for every pick.">
+<meta name="description" content="Compares PrizePicks lines with FanDuel's odds and builds full parlays, with the reasons for every pick.">
 <meta property="og:title" content="Cutline: PrizePicks parlay finder">
-<meta property="og:description" content="Compares PrizePicks lines with the sportsbooks and builds full parlays, with the reasons for every pick.">
+<meta property="og:description" content="Compares PrizePicks lines with FanDuel's odds and builds full parlays, with the reasons for every pick.">
 <meta name="apple-mobile-web-app-title" content="Cutline">
 <title>Cutline: PrizePicks parlay finder</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23ffc27a'/%3E%3Cstop offset='.5' stop-color='%23ff6a3d'/%3E%3Cstop offset='1' stop-color='%23ff3d77'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='url(%23g)' transform='rotate(-20 16 16)'%3E%3Cpath d='M6.6 14.2a12 12 0 0 1 23.8 0z'/%3E%3Cpath d='M1.6 17.8a12 12 0 0 0 23.8 0z'/%3E%3C/g%3E%3C/svg%3E">
@@ -74,6 +74,7 @@ h1 em { font-style: italic; padding-right: .06em; }
 .card .big { font-weight: 600; font-size: 34cqw; line-height: 1; letter-spacing: -.055em; }
 .card .stat { font-size: 15px; line-height: 1.25; color: var(--muted); min-height: 2.5em; margin-top: 3px; }
 .card .foot { margin-top: auto; padding-top: 6cqw; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px; font-weight: 600; font-size: 17px; }
+.grade { color: var(--gold); font-weight: 600; } .grade.Great { color: #ffe0b0; } .grade.OK { color: var(--muted); } .grade.Weak { color: var(--dim); } .grade.Check { color: #ffb3c6; } .card .grade { font-size: 15px; }
 .pips { display: inline-flex; gap: 4px; } .pips i { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(244, 237, 228, .38); } .pips .on { background: var(--gold); box-shadow: none; }
 .card.back { aspect-ratio: .68; align-items: center; justify-content: center; } .card.back svg { width: 46%; height: auto; aspect-ratio: 1; opacity: .85; }
 .stage .line-at { margin-top: -26px; }
@@ -81,7 +82,6 @@ h1 em { font-style: italic; padding-right: .06em; }
 .swap button { flex: 0 1 264px; white-space: nowrap; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; padding: 13px 18px; border-radius: 18px; color: var(--muted); background: rgba(24, 19, 20, .78); box-shadow: inset 0 0 0 1px var(--line); transition: color .3s, box-shadow .3s; }
 .swap b { font-weight: 600; font-size: 1.08rem; } .swap small { font-size: 15px; color: var(--dim); }
 .swap b:nth-child(2), .swap small:last-child { text-align: right; }
-#looser { margin-top: 20px; max-width: 100%; white-space: normal; }
 .found { margin-bottom: 16px; color: var(--muted); text-wrap: balance; }
 .swap button:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); }
 .swap [aria-pressed=true] { color: var(--ink); background: linear-gradient(#211819, #211819) padding-box, var(--grad) border-box; border: 1.5px solid transparent; padding: 11.5px 16.5px; box-shadow: 0 14px 44px -14px rgba(255, 106, 61, .6); }
@@ -116,7 +116,6 @@ h2 + p { margin-top: 12px; max-width: 36em; color: var(--muted); }
 .pick .lvl { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 15px; color: var(--muted); }
 .pick .take { color: var(--gold); font-weight: 600; } .pick .take.Less { color: #ff8fae; }
 .pick ul, .pick .dim { grid-column: 1 / -1; } .pick ul { margin: 12px 0 8px; display: grid; gap: 5px; font-size: 16px; line-height: 1.4; }
-summary { cursor: pointer; width: fit-content; color: #ffb882; } details[open] summary { margin-bottom: 4px; }
 .pick li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; color: var(--dim); } .pick li .i { margin-top: 3px; } .pick li.ok { color: var(--ink); } .pick li.ok .i { color: var(--gold); } .pick li.bad, .pick li.bad .i { color: #ffb3c6; }
 
 /* the whole board, split by the line */
@@ -124,7 +123,7 @@ summary { cursor: pointer; width: fit-content; color: #ffb882; } details[open] s
 .board .in { margin-top: 32px; }
 .board li { padding: 13px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-content: start; line-height: 1.4; }
 .board li b { font-weight: 600; } .board li .num:not(.dim) { font-weight: 600; font-size: 1.2rem; line-height: 1.2; text-align: right; } .board li span:nth-child(3) { color: var(--muted); font-size: 16px; } .board li .dim { grid-column: 1 / -1; }
-.board li .pips { align-self: center; justify-self: end; } .board .hot { color: #ffb3c6; font-size: 15px; justify-self: end; }
+.board .grade { font-size: 16px; justify-self: end; }
 .board .out li, .board .out li > :nth-child(n) { color: var(--dim); }
 .board .line-at { height: 170px; display: grid; place-items: center; }
 .board .line-at span { position: relative; padding: 9px 20px; border-radius: 999px; font-weight: 600; background: rgba(16, 12, 13, .88); box-shadow: inset 0 0 0 1px rgba(255, 194, 122, .5); }
@@ -211,7 +210,6 @@ footer { max-width: 1360px; margin: clamp(80px, 13vh, 140px) auto 0; padding: 26
   <div class="stage">
     <h1 id="headline">Loading</h1>
     <p class="sub" id="sub"></p>
-    <button class="btn plain" id="looser" hidden></button>
     <ol class="fan" id="fan"></ol>
     <div class="line-at"></div>
     <p class="found" id="found"></p>
@@ -234,8 +232,8 @@ footer { max-width: 1360px; margin: clamp(80px, 13vh, 140px) auto 0; padding: 26
       </div>
     </div>
     <div>
-      <h2>Why they made it</h2>
-      <p>Each check is worth a point. Three points is High confidence and two is Medium. It rates how solid the number is, not how likely you are to win. When sportsbooks disagree, the lowest one counts.</p>
+      <h2>How good each pick is</h2>
+      <p><b>Great</b> picks beat break-even in every parlay type. <b>Good</b> ones clear the lowest by 2 points or more, <b>OK</b> ones just clear it, and <b>Weak</b> ones miss it. The dots are confidence, one for each check passed. Only FanDuel is compared, so nothing else backs up its price.</p>
       <div class="picks" id="picks"></div>
     </div>
   </section>
@@ -260,7 +258,7 @@ footer { max-width: 1360px; margin: clamp(80px, 13vh, 140px) auto 0; padding: 26
   </section>
 </main>
 
-<footer><p class="dim">Win chances and edge are estimates. They assume the sportsbooks' fair odds are right and the picks don't affect each other. Even a good parlay loses most of the time, so only bet what you can afford to lose. PrizePicks is for adults: 18 or older in most states, and 19 or 21 in some. If gambling stops being fun, call 1-800-GAMBLER. Cutline is a personal tool and isn't connected to PrizePicks.</p></footer>
+<footer><p class="dim">Win chances and edge are estimates. They assume FanDuel's odds are right and the picks don't affect each other. Even a good parlay loses most of the time, so only bet what you can afford to lose. PrizePicks is for adults: 18 or older in most states, and 19 or 21 in some. If gambling stops being fun, call 1-800-GAMBLER. Cutline is a personal tool and isn't connected to PrizePicks.</p></footer>
 
 <div class="dock">
   <p id="notice" role="alert" hidden style="display:flex"><span></span><button aria-label="Dismiss">×</button></p>
@@ -271,7 +269,7 @@ footer { max-width: 1360px; margin: clamp(80px, 13vh, 140px) auto 0; padding: 26
   <div id="controls" hidden>
     <button class="btn plain" id="all-sports" aria-pressed="true">All sports</button>
     <select id="sport" aria-label="One sport"></select>
-    <select id="hours" aria-label="Games starting within"><option value="1">Next hour</option><option value="3">Next 3 hours</option><option value="6" selected>Next 6 hours</option><option value="12">Next 12 hours</option><option value="24">Next 24 hours</option></select>
+    <select id="hours" aria-label="Games starting within"><option value="1">Next hour</option><option value="3">Next 3 hours</option><option value="6" selected>Next 6 hours</option><option value="12">Next 12 hours</option></select>
     <button class="btn plain" id="open-options" aria-label="Options"><svg class="i" aria-hidden="true"><use href="#dials"/></svg><span>Options</span></button>
     <p class="dim" id="cost"></p>
     <button class="btn" id="scan" disabled>Find parlays</button>
@@ -283,8 +281,8 @@ footer { max-width: 1360px; margin: clamp(80px, 13vh, 140px) auto 0; padding: 26
   <div><h3>Games</h3><p class="dim" id="games-note"></p><div class="chips" id="games"></div></div>
   <div><h3>Parlay types</h3><div class="chips" id="types"></div></div>
   <div class="two">
-    <label>Picks to use<select id="quality"><option value="High">High confidence only</option><option value="Medium" selected>High and Medium</option><option value="Any">Any above break-even</option></select></label>
-    <label>Extra margin per pick<select id="cushion"><option value="0">None</option><option value="0.5" selected>0.5 points</option><option value="1">1 point</option><option value="2">2 points</option></select></label>
+    <label>Picks to use<select id="quality"><option value="Any">Any above break-even</option><option value="Medium">High and Medium confidence</option><option value="High">High confidence only</option></select></label>
+    <label>Extra margin per pick<select id="cushion"><option value="0">None</option><option value="0.5">0.5 points</option><option value="1">1 point</option><option value="2">2 points</option></select></label>
     <label>Picks from one game<select id="per_game"><option value="1" selected>1</option><option value="2">Up to 2</option></select></label>
   </div>
   <div class="chips"><label><input type="checkbox" id="risky"><span>Use picks above 65% (often injury news or a moved line)</span></label></div>
@@ -304,8 +302,8 @@ footer { max-width: 1360px; margin: clamp(80px, 13vh, 140px) auto 0; padding: 26
    build_site.py fills in DATA from finder.py, and test_finder.py checks that both give the same answers.
    The visitor's key and last scan stay in their own browser. The key goes only to The Odds API. */
 {
-const DATA = {"base":"https://api.the-odds-api.com/v4","payouts":{"6-Pick Flex":[[6,25],[5,2],[4,0.4]],"5-Pick Flex":[[5,10],[4,2],[3,0.4]],"4-Pick Flex":[[4,6],[3,1.5]],"3-Pick Flex":[[3,3],[2,1]],"2-Pick Flex":[[2,2],[1,0.5]],"6-Pick Power":[[6,37.5]],"5-Pick Power":[[5,20]],"4-Pick Power":[[4,10]],"3-Pick Power":[[3,6]],"2-Pick Power":[[2,3]]},"strategy":["6-Pick Flex","5-Pick Flex","4-Pick Power","3-Pick Power","2-Pick Power"],"units":{"2":"0.25 to 0.5 units","3":"0.25 to 0.5 units"},"unitsDefault":"0.25 to 0.33 units","sharp":["fanduel","pinnacle"],"check":["draftkings","betmgm","betrivers","hardrockbet","betonlineag","novig","prophetx"],"names":{"fanduel":"FanDuel","pinnacle":"Pinnacle","draftkings":"DraftKings","betmgm":"BetMGM","betrivers":"BetRivers","hardrockbet":"Hard Rock","betonlineag":"BetOnline","novig":"Novig","prophetx":"ProphetX"},"levels":["Low","Low","Medium","High"],"tooGood":0.65,"enough":3,"soon":180,"sports":[{"key":"basketball_nba","name":"NBA","short":"NBA","stats":{"player_points":"Points","player_rebounds":"Rebounds","player_assists":"Assists","player_threes":"3-PT Made","player_points_rebounds_assists":"Pts+Rebs+Asts","player_points_rebounds":"Pts+Rebs","player_points_assists":"Pts+Asts","player_rebounds_assists":"Rebs+Asts","player_blocks":"Blocks","player_steals":"Steals","player_turnovers":"Turnovers"},"on":5},{"key":"americanfootball_nfl","name":"NFL","short":"NFL","stats":{"player_pass_yds":"Pass Yards","player_rush_yds":"Rush Yards","player_reception_yds":"Receiving Yards","player_receptions":"Receptions","player_pass_tds":"Pass TDs","player_pass_attempts":"Pass Attempts","player_pass_completions":"Pass Completions","player_rush_attempts":"Rush Attempts","player_rush_reception_yds":"Rush+Rec Yards","player_pass_interceptions":"INT"},"on":5},{"key":"icehockey_nhl","name":"NHL","short":"NHL","stats":{"player_shots_on_goal":"Shots On Goal","player_total_saves":"Goalie Saves","player_points":"Points","player_assists":"Assists","player_blocked_shots":"Blocked Shots"},"on":3},{"key":"basketball_ncaab","name":"College hoops","short":"CBB","stats":{"player_points":"Points","player_rebounds":"Rebounds","player_assists":"Assists","player_threes":"3-PT Made","player_points_rebounds_assists":"Pts+Rebs+Asts","player_points_rebounds":"Pts+Rebs","player_points_assists":"Pts+Asts","player_rebounds_assists":"Rebs+Asts","player_blocks":"Blocks","player_steals":"Steals","player_turnovers":"Turnovers"},"on":3},{"key":"americanfootball_ncaaf","name":"College football","short":"CFB","stats":{"player_pass_yds":"Pass Yards","player_rush_yds":"Rush Yards","player_reception_yds":"Receiving Yards","player_receptions":"Receptions","player_pass_tds":"Pass TDs","player_pass_attempts":"Pass Attempts","player_pass_completions":"Pass Completions","player_rush_attempts":"Rush Attempts","player_rush_reception_yds":"Rush+Rec Yards","player_pass_interceptions":"INT"},"on":4},{"key":"baseball_mlb","name":"MLB","short":"MLB","stats":{"pitcher_strikeouts":"Pitcher Strikeouts","batter_total_bases":"Total Bases","batter_hits_runs_rbis":"Hits+Runs+RBIs","pitcher_outs":"Pitching Outs","pitcher_hits_allowed":"Hits Allowed","pitcher_earned_runs":"Earned Runs Allowed"},"on":4},{"key":"basketball_wnba","name":"WNBA","short":"WNBA","stats":{"player_points":"Points","player_rebounds":"Rebounds","player_assists":"Assists","player_threes":"3-PT Made","player_points_rebounds_assists":"Pts+Rebs+Asts","player_points_rebounds":"Pts+Rebs","player_points_assists":"Pts+Asts","player_rebounds_assists":"Rebs+Asts","player_blocks":"Blocks","player_steals":"Steals","player_turnovers":"Turnovers"},"on":5}],"sample":[{"id":"sample0","sport_key":"basketball_nba","away_team":"Sample Owls","home_team":"Sample Foxes","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":-119,"point":6.5},{"name":"Under","description":"Player Able","price":-119,"point":6.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Baker","price":-119,"point":17.5},{"name":"Under","description":"Player Baker","price":-119,"point":17.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":116,"point":6.5},{"name":"Under","description":"Player Able","price":-154,"point":6.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Baker","price":-112,"point":17.5},{"name":"Under","description":"Player Baker","price":-118,"point":17.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":122,"point":6.5},{"name":"Under","description":"Player Able","price":-160,"point":6.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":120,"point":6.5},{"name":"Under","description":"Player Able","price":-162,"point":6.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":119,"point":6.5},{"name":"Under","description":"Player Able","price":-164,"point":6.5}]}]}],"minutes":50},{"id":"sample1","sport_key":"basketball_nba","away_team":"Sample Bears","home_team":"Sample Hawks","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Charlie","price":-119,"point":4.5},{"name":"Under","description":"Player Charlie","price":-119,"point":4.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-119,"point":1.5},{"name":"Under","description":"Player Delta","price":-119,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":-119,"point":18.5},{"name":"Under","description":"Player Uniform","price":-119,"point":18.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Charlie","price":110,"point":4.5},{"name":"Under","description":"Player Charlie","price":-140,"point":4.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-125,"point":1.5},{"name":"Under","description":"Player Delta","price":-106,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":117,"point":18.5},{"name":"Under","description":"Player Uniform","price":-155,"point":18.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-120,"point":1.5},{"name":"Under","description":"Player Delta","price":-110,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":120,"point":18.5},{"name":"Under","description":"Player Uniform","price":-158,"point":18.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-122,"point":1.5},{"name":"Under","description":"Player Delta","price":-112,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":118,"point":18.5},{"name":"Under","description":"Player Uniform","price":-160,"point":18.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-123,"point":1.5},{"name":"Under","description":"Player Delta","price":-114,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":117,"point":18.5},{"name":"Under","description":"Player Uniform","price":-162,"point":18.5}]}]}],"minutes":50},{"id":"sample2","sport_key":"basketball_nba","away_team":"Sample Wolves","home_team":"Sample Rams","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-119,"point":5.5},{"name":"Under","description":"Player Echo","price":-119,"point":5.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-152,"point":5.5},{"name":"Under","description":"Player Echo","price":116,"point":5.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-160,"point":5.5},{"name":"Under","description":"Player Echo","price":122,"point":5.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-162,"point":5.5},{"name":"Under","description":"Player Echo","price":120,"point":5.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-163,"point":5.5},{"name":"Under","description":"Player Echo","price":118,"point":5.5}]}]}],"minutes":80},{"id":"sample3","sport_key":"basketball_nba","away_team":"Sample Lions","home_team":"Sample Bulls","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Foxtrot","price":-119,"point":24.5},{"name":"Under","description":"Player Foxtrot","price":-119,"point":24.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":-119,"point":7.5},{"name":"Under","description":"Player Sierra","price":-119,"point":7.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Foxtrot","price":-106,"point":22.5},{"name":"Under","description":"Player Foxtrot","price":-122,"point":22.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":120,"point":7.5},{"name":"Under","description":"Player Sierra","price":-158,"point":7.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":121,"point":7.5},{"name":"Under","description":"Player Sierra","price":-160,"point":7.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":119,"point":7.5},{"name":"Under","description":"Player Sierra","price":-162,"point":7.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":118,"point":7.5},{"name":"Under","description":"Player Sierra","price":-164,"point":7.5}]}]}],"minutes":80},{"id":"sample4","sport_key":"basketball_nba","away_team":"Sample Colts","home_team":"Sample Jays","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-119,"point":11.5},{"name":"Under","description":"Player Golf","price":-119,"point":11.5}]},{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Golf","price":-119,"point":19.5},{"name":"Under","description":"Player Golf","price":-119,"point":19.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-148,"point":11.5},{"name":"Under","description":"Player Golf","price":112,"point":11.5}]},{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Golf","price":-140,"point":19.5},{"name":"Under","description":"Player Golf","price":108,"point":19.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-135,"point":11.5},{"name":"Under","description":"Player Golf","price":105,"point":11.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-137,"point":11.5},{"name":"Under","description":"Player Golf","price":103,"point":11.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-138,"point":11.5},{"name":"Under","description":"Player Golf","price":101,"point":11.5}]}]}],"minutes":110},{"id":"sample5","sport_key":"basketball_nba","away_team":"Sample Tigers","home_team":"Sample Crows","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":-119,"point":2.5},{"name":"Under","description":"Player Hotel","price":-119,"point":2.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":122,"point":2.5},{"name":"Under","description":"Player Hotel","price":-160,"point":2.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":118,"point":2.5},{"name":"Under","description":"Player Hotel","price":-156,"point":2.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":116,"point":2.5},{"name":"Under","description":"Player Hotel","price":-158,"point":2.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":115,"point":2.5},{"name":"Under","description":"Player Hotel","price":-160,"point":2.5}]}]}],"minutes":110},{"id":"sample6","sport_key":"basketball_nba","away_team":"Sample Sharks","home_team":"Sample Pumas","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-119,"point":9.5},{"name":"Under","description":"Player India","price":-119,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Juliet","price":-119,"point":3.5},{"name":"Under","description":"Player Juliet","price":-119,"point":3.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-119,"point":12.5},{"name":"Under","description":"Player Xray","price":-119,"point":12.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-142,"point":9.5},{"name":"Under","description":"Player India","price":110,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Juliet","price":170,"point":3.5},{"name":"Under","description":"Player Juliet","price":-240,"point":3.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-155,"point":12.5},{"name":"Under","description":"Player Xray","price":118,"point":12.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-138,"point":9.5},{"name":"Under","description":"Player India","price":108,"point":9.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-158,"point":12.5},{"name":"Under","description":"Player Xray","price":121,"point":12.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-140,"point":9.5},{"name":"Under","description":"Player India","price":106,"point":9.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-160,"point":12.5},{"name":"Under","description":"Player Xray","price":119,"point":12.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-141,"point":9.5},{"name":"Under","description":"Player India","price":104,"point":9.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-161,"point":12.5},{"name":"Under","description":"Player Xray","price":117,"point":12.5}]}]}],"minutes":140},{"id":"sample7","sport_key":"basketball_nba","away_team":"Sample Elks","home_team":"Sample Crabs","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Kilo","price":-119,"point":14.5},{"name":"Under","description":"Player Kilo","price":-119,"point":14.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Lima","price":-119,"point":7.5},{"name":"Under","description":"Player Lima","price":-119,"point":7.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-119,"point":3.5},{"name":"Under","description":"Player Tango","price":-119,"point":3.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Kilo","price":108,"point":14.5},{"name":"Under","description":"Player Kilo","price":-138,"point":14.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-158,"point":3.5},{"name":"Under","description":"Player Tango","price":120,"point":3.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Lima","price":140,"point":7.5},{"name":"Under","description":"Player Lima","price":-190,"point":7.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-159,"point":3.5},{"name":"Under","description":"Player Tango","price":121,"point":3.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Lima","price":138,"point":7.5},{"name":"Under","description":"Player Lima","price":-192,"point":7.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-161,"point":3.5},{"name":"Under","description":"Player Tango","price":119,"point":3.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Lima","price":137,"point":7.5},{"name":"Under","description":"Player Lima","price":-194,"point":7.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-162,"point":3.5},{"name":"Under","description":"Player Tango","price":117,"point":3.5}]}]}],"minutes":140},{"id":"sample8","sport_key":"basketball_nba","away_team":"Sample Storks","home_team":"Sample Moose","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-119,"point":21.5},{"name":"Under","description":"Player Mike","price":-119,"point":21.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player November","price":-119,"point":4.5},{"name":"Under","description":"Player November","price":-119,"point":4.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-156,"point":21.5},{"name":"Under","description":"Player Mike","price":120,"point":21.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player November","price":114,"point":4.5},{"name":"Under","description":"Player November","price":-146,"point":4.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-154,"point":21.5},{"name":"Under","description":"Player Mike","price":118,"point":21.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-156,"point":21.5},{"name":"Under","description":"Player Mike","price":116,"point":21.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-157,"point":21.5},{"name":"Under","description":"Player Mike","price":114,"point":21.5}]}]}],"minutes":170},{"id":"sample9","sport_key":"basketball_nba","away_team":"Sample Pandas","home_team":"Sample Otters","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":-119,"point":8.5},{"name":"Under","description":"Player Oscar","price":-119,"point":8.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Papa","price":-119,"point":2.5},{"name":"Under","description":"Player Papa","price":-119,"point":2.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":118,"point":8.5},{"name":"Under","description":"Player Oscar","price":-152,"point":8.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Papa","price":-144,"point":2.5},{"name":"Under","description":"Player Papa","price":112,"point":2.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":115,"point":8.5},{"name":"Under","description":"Player Oscar","price":-148,"point":8.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":113,"point":8.5},{"name":"Under","description":"Player Oscar","price":-150,"point":8.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":112,"point":8.5},{"name":"Under","description":"Player Oscar","price":-152,"point":8.5}]}]}],"minutes":170},{"id":"sample10","sport_key":"basketball_nba","away_team":"Sample Lynx","home_team":"Sample Swans","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":-119,"point":31.5},{"name":"Under","description":"Player Quebec","price":-119,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-119,"point":10.5},{"name":"Under","description":"Player Victor","price":-119,"point":10.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":112,"point":31.5},{"name":"Under","description":"Player Quebec","price":-144,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-157,"point":10.5},{"name":"Under","description":"Player Victor","price":120,"point":10.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":110,"point":31.5},{"name":"Under","description":"Player Quebec","price":-140,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-158,"point":10.5},{"name":"Under","description":"Player Victor","price":121,"point":10.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":108,"point":31.5},{"name":"Under","description":"Player Quebec","price":-142,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-160,"point":10.5},{"name":"Under","description":"Player Victor","price":119,"point":10.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":107,"point":31.5},{"name":"Under","description":"Player Quebec","price":-144,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-161,"point":10.5},{"name":"Under","description":"Player Victor","price":117,"point":10.5}]}]}],"minutes":200},{"id":"sample11","sport_key":"basketball_nba","away_team":"Sample Bison","home_team":"Sample Geckos","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-119,"point":9.5},{"name":"Under","description":"Player Romeo","price":-119,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":-119,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-119,"point":4.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-146,"point":9.5},{"name":"Under","description":"Player Romeo","price":114,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":119,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-157,"point":4.5}]}]},{"key":"draftkings","title":"draftkings","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-142,"point":9.5},{"name":"Under","description":"Player Romeo","price":110,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":120,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-159,"point":4.5}]}]},{"key":"betmgm","title":"betmgm","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-144,"point":9.5},{"name":"Under","description":"Player Romeo","price":108,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":118,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-161,"point":4.5}]}]},{"key":"betrivers","title":"betrivers","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-145,"point":9.5},{"name":"Under","description":"Player Romeo","price":106,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":117,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-163,"point":4.5}]}]}],"minutes":200}]};
-const {payouts, strategy, units, unitsDefault, sharp, check, names, levels, tooGood, enough, soon, sports, base} = DATA;
+const DATA = {"base":"https://api.the-odds-api.com/v4","payouts":{"6-Pick Flex":[[6,25],[5,2],[4,0.4]],"5-Pick Flex":[[5,10],[4,2],[3,0.4]],"4-Pick Flex":[[4,6],[3,1.5]],"3-Pick Flex":[[3,3],[2,1]],"2-Pick Flex":[[2,2],[1,0.5]],"6-Pick Power":[[6,37.5]],"5-Pick Power":[[5,20]],"4-Pick Power":[[4,10]],"3-Pick Power":[[3,6]],"2-Pick Power":[[2,3]]},"strategy":["6-Pick Flex","5-Pick Flex","4-Pick Power","3-Pick Power","2-Pick Power"],"units":{"2":"0.25 to 0.5 units","3":"0.25 to 0.5 units"},"unitsDefault":"0.25 to 0.33 units","levels":["Low","Low","Medium","High"],"tooGood":0.65,"soon":180,"sports":[{"key":"basketball_nba","name":"NBA","short":"NBA","stats":{"player_points":"Points","player_rebounds":"Rebounds","player_assists":"Assists","player_threes":"3-PT Made","player_points_rebounds_assists":"Pts+Rebs+Asts","player_points_rebounds":"Pts+Rebs","player_points_assists":"Pts+Asts","player_rebounds_assists":"Rebs+Asts","player_blocks":"Blocks","player_steals":"Steals","player_turnovers":"Turnovers"},"on":5},{"key":"americanfootball_nfl","name":"NFL","short":"NFL","stats":{"player_pass_yds":"Pass Yards","player_rush_yds":"Rush Yards","player_reception_yds":"Receiving Yards","player_receptions":"Receptions","player_pass_tds":"Pass TDs","player_pass_attempts":"Pass Attempts","player_pass_completions":"Pass Completions","player_rush_attempts":"Rush Attempts","player_rush_reception_yds":"Rush+Rec Yards","player_pass_interceptions":"INT"},"on":5},{"key":"icehockey_nhl","name":"NHL","short":"NHL","stats":{"player_shots_on_goal":"Shots On Goal","player_total_saves":"Goalie Saves","player_points":"Points","player_assists":"Assists","player_blocked_shots":"Blocked Shots"},"on":3},{"key":"basketball_ncaab","name":"College hoops","short":"CBB","stats":{"player_points":"Points","player_rebounds":"Rebounds","player_assists":"Assists","player_threes":"3-PT Made","player_points_rebounds_assists":"Pts+Rebs+Asts","player_points_rebounds":"Pts+Rebs","player_points_assists":"Pts+Asts","player_rebounds_assists":"Rebs+Asts","player_blocks":"Blocks","player_steals":"Steals","player_turnovers":"Turnovers"},"on":3},{"key":"americanfootball_ncaaf","name":"College football","short":"CFB","stats":{"player_pass_yds":"Pass Yards","player_rush_yds":"Rush Yards","player_reception_yds":"Receiving Yards","player_receptions":"Receptions","player_pass_tds":"Pass TDs","player_pass_attempts":"Pass Attempts","player_pass_completions":"Pass Completions","player_rush_attempts":"Rush Attempts","player_rush_reception_yds":"Rush+Rec Yards","player_pass_interceptions":"INT"},"on":4},{"key":"baseball_mlb","name":"MLB","short":"MLB","stats":{"pitcher_strikeouts":"Pitcher Strikeouts","batter_total_bases":"Total Bases","batter_hits_runs_rbis":"Hits+Runs+RBIs","pitcher_outs":"Pitching Outs","pitcher_hits_allowed":"Hits Allowed","pitcher_earned_runs":"Earned Runs Allowed"},"on":4},{"key":"basketball_wnba","name":"WNBA","short":"WNBA","stats":{"player_points":"Points","player_rebounds":"Rebounds","player_assists":"Assists","player_threes":"3-PT Made","player_points_rebounds_assists":"Pts+Rebs+Asts","player_points_rebounds":"Pts+Rebs","player_points_assists":"Pts+Asts","player_rebounds_assists":"Rebs+Asts","player_blocks":"Blocks","player_steals":"Steals","player_turnovers":"Turnovers"},"on":5}],"sample":[{"id":"sample0","sport_key":"basketball_nba","away_team":"Sample Owls","home_team":"Sample Foxes","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":-119,"point":6.5},{"name":"Under","description":"Player Able","price":-119,"point":6.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Baker","price":-119,"point":17.5},{"name":"Under","description":"Player Baker","price":-119,"point":17.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Able","price":116,"point":6.5},{"name":"Under","description":"Player Able","price":-154,"point":6.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Baker","price":-112,"point":17.5},{"name":"Under","description":"Player Baker","price":-118,"point":17.5}]}]}],"minutes":50},{"id":"sample1","sport_key":"basketball_nba","away_team":"Sample Bears","home_team":"Sample Hawks","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Charlie","price":-119,"point":4.5},{"name":"Under","description":"Player Charlie","price":-119,"point":4.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-119,"point":1.5},{"name":"Under","description":"Player Delta","price":-119,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":-119,"point":18.5},{"name":"Under","description":"Player Uniform","price":-119,"point":18.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Charlie","price":110,"point":4.5},{"name":"Under","description":"Player Charlie","price":-140,"point":4.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Delta","price":-125,"point":1.5},{"name":"Under","description":"Player Delta","price":-106,"point":1.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Uniform","price":117,"point":18.5},{"name":"Under","description":"Player Uniform","price":-155,"point":18.5}]}]}],"minutes":50},{"id":"sample2","sport_key":"basketball_nba","away_team":"Sample Wolves","home_team":"Sample Rams","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-119,"point":5.5},{"name":"Under","description":"Player Echo","price":-119,"point":5.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Echo","price":-152,"point":5.5},{"name":"Under","description":"Player Echo","price":116,"point":5.5}]}]}],"minutes":80},{"id":"sample3","sport_key":"basketball_nba","away_team":"Sample Lions","home_team":"Sample Bulls","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Foxtrot","price":-119,"point":24.5},{"name":"Under","description":"Player Foxtrot","price":-119,"point":24.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":-119,"point":7.5},{"name":"Under","description":"Player Sierra","price":-119,"point":7.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Foxtrot","price":-106,"point":22.5},{"name":"Under","description":"Player Foxtrot","price":-122,"point":22.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Sierra","price":120,"point":7.5},{"name":"Under","description":"Player Sierra","price":-158,"point":7.5}]}]}],"minutes":80},{"id":"sample4","sport_key":"basketball_nba","away_team":"Sample Colts","home_team":"Sample Jays","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-119,"point":11.5},{"name":"Under","description":"Player Golf","price":-119,"point":11.5}]},{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Golf","price":-119,"point":19.5},{"name":"Under","description":"Player Golf","price":-119,"point":19.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Golf","price":-148,"point":11.5},{"name":"Under","description":"Player Golf","price":112,"point":11.5}]},{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Golf","price":-140,"point":19.5},{"name":"Under","description":"Player Golf","price":108,"point":19.5}]}]}],"minutes":110},{"id":"sample5","sport_key":"basketball_nba","away_team":"Sample Tigers","home_team":"Sample Crows","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":-119,"point":2.5},{"name":"Under","description":"Player Hotel","price":-119,"point":2.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Hotel","price":122,"point":2.5},{"name":"Under","description":"Player Hotel","price":-160,"point":2.5}]}]}],"minutes":110},{"id":"sample6","sport_key":"basketball_nba","away_team":"Sample Sharks","home_team":"Sample Pumas","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-119,"point":9.5},{"name":"Under","description":"Player India","price":-119,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Juliet","price":-119,"point":3.5},{"name":"Under","description":"Player Juliet","price":-119,"point":3.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-119,"point":12.5},{"name":"Under","description":"Player Xray","price":-119,"point":12.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player India","price":-142,"point":9.5},{"name":"Under","description":"Player India","price":110,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Juliet","price":170,"point":3.5},{"name":"Under","description":"Player Juliet","price":-240,"point":3.5}]},{"key":"player_points","outcomes":[{"name":"Over","description":"Player Xray","price":-155,"point":12.5},{"name":"Under","description":"Player Xray","price":118,"point":12.5}]}]}],"minutes":140},{"id":"sample7","sport_key":"basketball_nba","away_team":"Sample Elks","home_team":"Sample Crabs","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Kilo","price":-119,"point":14.5},{"name":"Under","description":"Player Kilo","price":-119,"point":14.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Lima","price":-119,"point":7.5},{"name":"Under","description":"Player Lima","price":-119,"point":7.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-119,"point":3.5},{"name":"Under","description":"Player Tango","price":-119,"point":3.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Kilo","price":108,"point":14.5},{"name":"Under","description":"Player Kilo","price":-138,"point":14.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Tango","price":-158,"point":3.5},{"name":"Under","description":"Player Tango","price":120,"point":3.5}]}]}],"minutes":140},{"id":"sample8","sport_key":"basketball_nba","away_team":"Sample Storks","home_team":"Sample Moose","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-119,"point":21.5},{"name":"Under","description":"Player Mike","price":-119,"point":21.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player November","price":-119,"point":4.5},{"name":"Under","description":"Player November","price":-119,"point":4.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Mike","price":-156,"point":21.5},{"name":"Under","description":"Player Mike","price":120,"point":21.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player November","price":114,"point":4.5},{"name":"Under","description":"Player November","price":-146,"point":4.5}]}]}],"minutes":170},{"id":"sample9","sport_key":"basketball_nba","away_team":"Sample Pandas","home_team":"Sample Otters","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":-119,"point":8.5},{"name":"Under","description":"Player Oscar","price":-119,"point":8.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Papa","price":-119,"point":2.5},{"name":"Under","description":"Player Papa","price":-119,"point":2.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Oscar","price":118,"point":8.5},{"name":"Under","description":"Player Oscar","price":-152,"point":8.5}]},{"key":"player_threes","outcomes":[{"name":"Over","description":"Player Papa","price":-144,"point":2.5},{"name":"Under","description":"Player Papa","price":112,"point":2.5}]}]}],"minutes":170},{"id":"sample10","sport_key":"basketball_nba","away_team":"Sample Lynx","home_team":"Sample Swans","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":-119,"point":31.5},{"name":"Under","description":"Player Quebec","price":-119,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-119,"point":10.5},{"name":"Under","description":"Player Victor","price":-119,"point":10.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points_rebounds_assists","outcomes":[{"name":"Over","description":"Player Quebec","price":112,"point":31.5},{"name":"Under","description":"Player Quebec","price":-144,"point":31.5}]},{"key":"player_rebounds","outcomes":[{"name":"Over","description":"Player Victor","price":-157,"point":10.5},{"name":"Under","description":"Player Victor","price":120,"point":10.5}]}]}],"minutes":200},{"id":"sample11","sport_key":"basketball_nba","away_team":"Sample Bison","home_team":"Sample Geckos","bookmakers":[{"key":"prizepicks","title":"prizepicks","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-119,"point":9.5},{"name":"Under","description":"Player Romeo","price":-119,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":-119,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-119,"point":4.5}]}]},{"key":"fanduel","title":"fanduel","markets":[{"key":"player_points","outcomes":[{"name":"Over","description":"Player Romeo","price":-146,"point":9.5},{"name":"Under","description":"Player Romeo","price":114,"point":9.5}]},{"key":"player_assists","outcomes":[{"name":"Over","description":"Player Whiskey","price":119,"point":4.5},{"name":"Under","description":"Player Whiskey","price":-157,"point":4.5}]}]}],"minutes":200}]};
+const {payouts, strategy, units, unitsDefault, levels, tooGood, soon, sports, base} = DATA;
 class FeedError extends Error {} // a problem worth showing in plain words
 
 /* ---- math ---- */
@@ -351,41 +349,22 @@ function bookLines(book) { // "market\nplayer" -> line -> {Over: price, Under: p
   }
   return out;
 }
-function fairForSide(lines, side, ppLine) { // only the same line, or one that is harder to beat
-  let best = null;
-  for (const [line, prices] of lines || []) {
-    if (prices.Over == null || prices.Under == null || (side === "Over" ? line < ppLine : line > ppLine)) continue;
-    if (!best || Math.abs(line - ppLine) < Math.abs(best.line - ppLine)) best = {line, prices};
-  }
-  if (!best) return null;
-  const {Over: over, Under: under} = best.prices;
-  try {
-    const [o, u] = noVig(over, under), total = implied(over) + implied(under);
-    if (!(total >= .98 && total <= 1.16)) return null; // stale or thinly traded
-    return {line: best.line, over, under, p: side === "Over" ? o : u, exact: best.line === ppLine};
-  } catch { return null; }
-}
-function compareEvent(event, stats) {
+function compareEvent(event, stats) { // every PrizePicks prop that FanDuel has at the same line, better side only
   const books = Object.fromEntries((event.bookmakers || []).map(b => [b.key, b])), pp = books.prizepicks, props = [];
-  if (!pp) return props;
-  const lines = [...sharp, ...check].filter(k => books[k]).map(k => [k, bookLines(books[k])]), shown = {};
+  if (!pp || !books.fanduel) return props;
+  const fanduel = bookLines(books.fanduel), shown = {};
   for (const m of pp.markets || []) for (const o of m.outcomes || []) if (o.description) shown[playerKey(o.description)] = o.description;
-  for (const [id, offered] of bookLines(pp)) for (const [ppLine, sides] of offered) {
-    const [market, player] = id.split("\n");
-    let best = null;
-    for (const side of Object.keys(sides)) {
-      let quotes = [];
-      for (const [key, byProp] of lines) {
-        const q = fairForSide(byProp.get(id), side, ppLine), isSharp = sharp.includes(key);
-        if (q && (q.exact || isSharp)) quotes.push({book: names[key], sharp: isSharp, ...q});
-      }
-      if (!quotes.some(q => q.sharp)) continue;
-      if (quotes.some(q => q.exact && q.sharp)) quotes = quotes.filter(q => q.exact);
-      const p = Math.min(...quotes.map(q => q.p));
-      if (!best || p > best.p) best = {p, side: side === "Over" ? "More" : "Less", books: quotes, exact: quotes.every(q => q.exact)};
-    }
-    if (best) props.push({...best, player: shown[player], player_id: player, market, stat: stats[market] || market, line: ppLine, game_id: event.id, sport: event.sport_key ?? null,
-      start: event.commence_time, game: `${event.away_team} @ ${event.home_team}`, too_good: best.p > tooGood});
+  for (const [id, offered] of bookLines(pp)) for (const [line, sides] of offered) {
+    const {Over: over, Under: under} = fanduel.get(id)?.get(line) || {}, [market, player] = id.split("\n"), fair = {};
+    if (over == null || under == null) continue;
+    try {
+      const total = implied(over) + implied(under);
+      if (!(total >= .98 && total <= 1.16)) continue; // a stale or broken price
+      [fair.Over, fair.Under] = noVig(over, under);
+    } catch { continue; }
+    const side = Object.keys(sides).reduce((a, b) => fair[b] > fair[a] ? b : a);
+    props.push({p: fair[side], side: side === "Over" ? "More" : "Less", over, under, player: shown[player], player_id: player, market, stat: stats[market] || market, line,
+      game_id: event.id, sport: event.sport_key ?? null, start: event.commence_time, game: `${event.away_team} @ ${event.home_team}`, too_good: fair[side] > tooGood});
   }
   return props;
 }
@@ -393,46 +372,49 @@ function compareEvent(event, stats) {
 /* ---- confidence and parlays ---- */
 const wait = m => m < 90 ? `${Math.max(1, Math.floor(m + .5))} min` : `${Math.floor(m / 60 + .5)} hours`;
 function rate(prop, now) {
-  const why = [], add = (ok, text) => why.push({ok, text}), same = prop.books.filter(q => q.exact).map(q => q.book);
-  if (same.length >= enough && prop.p >= bar) add(true, `All ${same.length} sportsbooks clear break-even at this line`);
-  else if (same.length > 1) add(false, `${same.length} sportsbooks have this exact line`);
-  else if (same.length) add(false, `Only ${same[0]} has this exact line`);
-  else add(false, `${prop.books[0].book} favors it even at a harder line (${prop.books[0].line})`);
-  const margin = +((prop.p - bar) * 100).toFixed(1);
-  add(margin >= 2, prop.p >= bar ? `${margin >= 2 ? "Clears" : "Barely clears"} break-even by ${margin.toFixed(1)} points` : "Below break-even");
+  const why = [], add = (ok, text) => why.push({ok, text}), works = strategy.filter(t => prop.p >= breakEven[t]), margin = +((prop.p - bar) * 100).toFixed(1);
+  const list = works.length === strategy.length ? "every parlay type" : works.length > 1 ? `${works.slice(0, -1).join(", ")} and ${works.at(-1)}` : works[0];
+  add(!!works.length, works.length ? `Strong enough for ${list}` : "Not strong enough for any parlay type");
+  add(margin >= 2, `${margin >= 2 ? "Clears" : works.length ? "Barely clears" : "Misses"} break-even by ${Math.abs(margin).toFixed(1)} points`);
   const minutes = (Date.parse(prop.start) - now) / 60000, close = minutes <= soon;
   add(close, `Starts in ${wait(minutes)}, so ${close ? "there is less time for news to" : "news can still"} change it`);
   let score = why.filter(w => w.ok).length;
   if (prop.too_good) { score = 0; why.unshift({ok: false, text: "Looks too good, so check for injury news or a moved line"}); }
   return {...prop, score, level: levels[score], why};
 }
-function pickLegs(pool, n, floor, perGame) {
+function pickLegs(pool, n, floor, perGame, oneGame) {
   const chosen = [], players = new Set(), games = new Map();
   for (const prop of pool) {
     const g = prop.game_id;
     if (prop.p < floor || players.has(prop.player_id) || (games.get(g) || 0) >= perGame) continue;
-    if (chosen.length === n - 1 && games.size === 1 && games.has(g)) continue; // needs two teams
+    if (!oneGame && chosen.length === n - 1 && games.size === 1 && games.has(g)) continue; // needs two teams
     chosen.push(prop); players.add(prop.player_id); games.set(g, (games.get(g) || 0) + 1);
     if (chosen.length === n) return chosen;
   }
   return null;
 }
 function parlay(type, legs) {
-  const probs = legs.map(l => l.p), n = legs.length, dist = hitDistribution(probs), pays = payouts[type], trust = sum(legs.map(l => l.score)) / n;
+  const probs = legs.map(l => l.p), n = legs.length, dist = hitDistribution(probs), pays = payouts[type], trust = sum(legs.map(l => l.score)) / n, fits = Math.min(...probs) >= breakEven[type];
   return {id: type + ":" + legs.map(l => `${l.player_id} ${l.stat}`).sort().join("|"), type, legs, edge: expectedReturn(type, probs) - 1,
-    break_even: breakEven[type], average: sum(probs) / n, level: trust < 1.5 || legs.some(l => l.too_good) ? "Low" : trust >= 2.5 ? "High" : "Medium",
+    break_even: breakEven[type], average: sum(probs) / n, fits, level: !fits || trust < 1.5 || legs.some(l => l.too_good) ? "Low" : trust >= 2.5 ? "High" : "Medium",
     profit: sum(pays.filter(([, m]) => m > 1).map(([k]) => dist[k])), top_payout: pays.find(([k]) => k === n)[1],
-    outcomes: pays.map(([hits, m]) => ({hits, chance: dist[hits], pays: m})), units: units[n] || unitsDefault, same_game: new Set(legs.map(l => l.game_id)).size < n};
+    outcomes: pays.map(([hits, m]) => ({hits, chance: dist[hits], pays: m})), units: fits ? units[n] || unitsDefault : "Skip it", same_game: new Set(legs.map(l => l.game_id)).size < n};
 }
+const order = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 function buildParlays(props, {types, cushion, perGame, risky, minScore}) {
-  const pool = props.filter(p => p.too_good ? risky : p.score >= minScore).sort((a, b) => b.score - a.score || b.p - a.p), parlays = [];
-  for (const type of types) {
-    let left = pool, legs;
-    while ((legs = pickLegs(left, size(type), breakEven[type] + cushion, perGame))) {
-      parlays.push(parlay(type, legs));
-      const used = new Set(legs.map(l => l.player_id));
-      left = left.filter(x => !used.has(x.player_id));
+  let parlays = [];
+  for (const [extra, cap, score, oneGame] of [[cushion, perGame, minScore], [0, perGame, 0], [0, 2, 0], [0, 6, 0, true], [null, perGame, 0], [null, 2, 0], [null, 6, 0, true]]) { // eased one rule at a time
+    const any = extra === null, pool = props.filter(p => p.too_good ? risky : p.score >= score).sort((a, b) => (any ? 0 : b.score - a.score) || b.p - a.p || order(a.player_id, b.player_id) || order(a.stat, b.stat)); // equal picks always in the same order
+    for (const type of types) {
+      let left = pool, legs;
+      while ((legs = pickLegs(left, size(type), any ? 0 : breakEven[type] + extra, cap, oneGame))) {
+        parlays.push(parlay(type, legs));
+        if (any) break;
+        const used = new Set(legs.map(l => l.player_id));
+        left = left.filter(x => !used.has(x.player_id));
+      }
     }
+    if (parlays.length) break;
   }
   parlays.sort((a, b) => levels.indexOf(b.level) - levels.indexOf(a.level) || b.edge - a.edge);
   const best = new Set(parlays[0]?.legs.map(l => l.player_id));
@@ -448,6 +430,11 @@ function checkProp(over, under) {
 const kept = {};
 const recall = name => { if (!(name in kept)) try { kept[name] = JSON.parse(localStorage["cutline." + name] || "null"); } catch { kept[name] = null; } return kept[name]; };
 const keep = (name, value) => { kept[name] = value; try { localStorage["cutline." + name] = JSON.stringify(value); } catch {} };
+const before = recall("scan"); // a scan saved when other sportsbooks counted too: keep FanDuel's part of it
+if (before?.props.some(p => p.books)) keep("scan", {...before, props: before.props.flatMap(({books, exact, ...p}) => {
+  const q = books?.find(b => b.book === "FanDuel" && b.exact);
+  return q ? [{...p, p: q.p, over: q.over, under: q.under, too_good: q.p > tooGood}] : [];
+})});
 
 /* ---- The Odds API ---- */
 let remaining = null;
@@ -467,19 +454,15 @@ async function get(path, params = {}, key = recall("key")) {
   throw new FeedError(`The Odds API returned an error (${[res.status, data?.error_code].filter(Boolean).join(" ")}).`);
 }
 const getProps = (sport, game, markets) => get(`/sports/${sport}/events/${encodeURIComponent(game)}/odds`,
-  {bookmakers: ["prizepicks", ...sharp, ...check].join(","), markets: markets.join(","), oddsFormat: "american"});
+  {bookmakers: "prizepicks,fanduel", markets: markets.join(","), oddsFormat: "american"});
 
 /* ---- what the page asks for ---- */
 const QUALITY = {High: 3, Medium: 2, Any: 0};
-const rules = o => ({types: (o.types || strategy).filter(t => payouts[t]), cushion: +(o.cushion ?? .5) / 100, perGame: +(o.per_game ?? 1), risky: !!o.risky, minScore: QUALITY[o.quality] ?? 2});
-function waiting(props) {
-  const starts = props.filter(p => p.score === 2 && !p.too_good && !p.why.at(-1).ok).map(p => p.start).sort();
-  return starts.length < 2 ? null : {count: starts.length, at: new Date(Date.parse(starts.slice(0, 5).at(-1)) - soon * 60000).toISOString()};
-}
+const rules = o => ({types: (o.types || strategy).filter(t => payouts[t]), cushion: +(o.cushion ?? 0) / 100, perGame: +(o.per_game ?? 1), risky: !!o.risky, minScore: QUALITY[o.quality] ?? 0});
 function withParlays(scan, options) {
   if (!scan) return null;
   const now = Date.now(), props = scan.props.filter(p => p.start > stamp(now)).map(p => rate(p, now)).sort((a, b) => b.p - a.p);
-  return {...scan, props, started: scan.props.length - props.length, parlays: buildParlays(props, rules(options)), waiting: waiting(props)};
+  return {...scan, props, started: scan.props.length - props.length, parlays: buildParlays(props, rules(options))};
 }
 function sampleScan() {
   const props = DATA.sample.flatMap(e => compareEvent({...e, commence_time: stamp(Date.now() + e.minutes * 60000)}, sports[0].stats));
@@ -522,17 +505,17 @@ const actions = {
     return {remaining, scan: withParlays(scan, body)};
   },
   async recheck(body) {
-    const scan = recall("scan"), old = withParlays(scan, body)?.parlays.find(p => p.id === body.id), need = rules(body), wanted = new Map(), sportOf = {}, fresh = [], changes = [];
+    const scan = recall("scan"), old = withParlays(scan, body)?.parlays.find(p => p.id === body.id), need = rules(body), wanted = new Map(), sportOf = {}, fresh = [], changes = [], short = l => l.p < old.break_even + need.cushion || l.score < need.minScore;
     if (!old) throw new FeedError("That parlay has changed, probably because a game started. Reload and pick again.");
     for (const l of old.legs) { wanted.set(l.game_id, [...new Set([...wanted.get(l.game_id) || [], l.market])].sort()); sportOf[l.game_id] = l.sport || scan.sport_key; }
     for (const [game, markets] of wanted) fresh.push(...compareEvent(await getProps(sportOf[game], game, markets), statsOf(sportOf[game]).stats));
     const next = {...scan, props: [...scan.props.filter(p => !wanted.get(p.game_id)?.includes(p.market)), ...fresh]}, now = withParlays(next, body).props;
     for (const l of old.legs) {
       const n = now.find(p => p.player_id === l.player_id && p.market === l.market);
-      if (!n) changes.push(`${l.player} is off the board.`);
+      if (!n) changes.push(`PrizePicks and FanDuel no longer have the same line for ${l.player}.`);
       else if (n.side !== l.side) changes.push(`${l.player} is no longer a good ${l.side}: the odds don't favor it now.`);
       else if (n.line !== l.line) changes.push(`${l.player}'s line moved from ${l.line} to ${n.line}.`);
-      else if (n.p < old.break_even + need.cushion || n.score < need.minScore) changes.push(`${l.player} is down to ${(n.p * 100).toFixed(1)}% and ${n.level} confidence.`);
+      else if (short(n) && (!short(l) || n.p < l.p - .005)) changes.push(`${l.player} is down to ${(n.p * 100).toFixed(1)}% and ${n.level} confidence.`);
     }
     next.rechecked = {id: old.id, at: new Date().toISOString(), changes};
     keep("scan", next);
@@ -636,20 +619,23 @@ function faceDown(dim) { deal([1, 2, 3, 4, 5, 6].map(() => { const c = text("div
 function card(l, i) {
   const c = el("button", {className: "card"}, text("b", l.player),
     el("span", {className: `way ${l.side}`}, icon(l.side), l.side), text("span", String(l.line), "big num"), text("span", stat(l).replaceAll("+", "+\u200b"), "stat"),
-    el("span", {className: "foot num"}, pct(l.p), pips(l.score, l.level)));
+    el("span", {className: "foot num"}, pct(l.p), grade(l)));
   c.onclick = () => { const row = $("picks").children[i]; row.scrollIntoView({block: "center"}); row.classList.remove("here"); void row.offsetWidth; row.classList.add("here"); };
   return c;
 }
-const price = b => `${b.book} ${odds(b.over)} / ${odds(b.under)}${b.exact ? "" : ` at ${b.line}`}`;
-const books = l => price(l.books[0]) + (l.books.length > 1 ? `, plus ${l.books.length - 1} more` : "");
+const grade = l => { // how good a pick is, by the break-even table
+  const bars = state.types.map(t => t.break_even), low = Math.min(...bars), word = l.too_good ? "Check news" : l.p >= Math.max(...bars) ? "Great" : +((l.p - low) * 100).toFixed(1) >= 2 ? "Good" : l.p >= low ? "OK" : "Weak";
+  return text("span", word, `grade ${word.split(" ")[0]}`);
+};
+const gain = (x, d) => (x < 0 ? "\u2212" : "+") + pct(Math.abs(x), d);
+const price = l => `FanDuel ${odds(l.over)} / ${odds(l.under)}`;
 function reasons(l) {
   return el("article", {className: "pick"},
     text("h3", l.player), text("span", pct(l.p), "pct num"),
-    text("span", `${l.side} ${l.line} ${stat(l)}`, `take ${l.side}`), el("span", {className: "lvl"}, l.level, pips(l.score, l.level)),
+    text("span", `${l.side} ${l.line} ${stat(l)}`, `take ${l.side}`), el("span", {className: "lvl"}, grade(l), pips(l.score, l.level)),
     el("ul", {}, ...l.why.map((w, i) => { const bad = l.too_good && !i; return el("li", {className: bad ? "bad" : w.ok ? "ok" : ""}, icon(bad ? "bad" : w.ok ? "yes" : "no"), w.text); })),
     text("p", `${l.game}, ${when(l.start)}`, "dim"),
-    l.books.length < 2 ? text("p", books(l), "dim num")
-      : el("details", {className: "dim num"}, text("summary", `Over / under at ${l.books.length} sportsbooks`), ...l.books.map(b => text("div", price(b)))));
+    text("p", price(l), "dim num"));
 }
 function showPayouts() {
   if (!chosen) return;
@@ -661,20 +647,28 @@ function choose(p) {
   chosen = p;
   const n = p.legs.length, fact = (dt, dd) => el("div", {}, text("dt", dt), text("dd", dd));
   [...$("swap").children].forEach((b, i) => b.setAttribute("aria-pressed", scan.parlays[i] === p));
-  $("headline").replaceChildren(`${WORDS[n]} picks made the `, text("em", "cut.", "lit"));
-  $("sub").textContent = `${p.type}. Pays ${p.top_payout}x if all ${WORDS[n].toLowerCase()} hit, with about ${/^(8|11|18)/.test(pct(p.profit, 0)) ? "an" : "a"} ${pct(p.profit, 0)} chance to make a profit.`;
+  $("headline").replaceChildren(p.fits ? `${WORDS[n]} picks made the ` : `The best ${WORDS[n].toLowerCase()} missed the `, text("em", "cut.", "lit"));
+  $("sub").textContent = !p.fits ? missed(p) : `${p.type}. Pays ${p.top_payout}x if all ${WORDS[n].toLowerCase()} hit, with about ${/^(8|11|18)/.test(pct(p.profit, 0)) ? "an" : "a"} ${pct(p.profit, 0)} chance to make a profit.`;
   deal(p.legs.map(card));
-  $("t-type").textContent = p.type; $("t-pays").textContent = `${p.top_payout}x`; $("t-level").replaceChildren(p.level, el("br"), "confidence");
-  $("t-facts").replaceChildren(fact("Estimated edge", "+" + pct(p.edge)), fact("Chance to profit", pct(p.profit, 0)), fact("Average pick", pct(p.average)), fact("Needs", pct(p.break_even)), fact("Suggested bet", p.units));
-  const warnings = [p.same_game && "Has picks from the same game, so PrizePicks may pay less than this.", p.shares && `Shares ${p.shares} pick${p.shares > 1 ? "s" : ""} with the top parlay. Entering both puts more on the same players.`].filter(Boolean);
+  $("t-type").textContent = p.type; $("t-pays").textContent = `${p.top_payout}x`; $("t-level").replaceChildren(...p.fits ? [p.level, el("br"), "confidence"] : ["Below", el("br"), "the cut"]);
+  $("t-facts").replaceChildren(fact("Estimated edge", gain(p.edge)), fact("Chance to profit", pct(p.profit, 0)), fact("Average pick", pct(p.average)), fact("Needs", pct(p.break_even)), fact("Suggested bet", p.units));
+  const warnings = [p.same_game && (new Set(p.legs.map(l => l.game_id)).size === 1 ? "Every pick is from one game. PrizePicks needs players from both teams, so check that. It may also pay less than this." : "Has picks from the same game, so PrizePicks may pay less than this."), p.shares && `Shares ${p.shares} pick${p.shares > 1 ? "s" : ""} with the top parlay. Entering both puts more on the same players.`].filter(Boolean);
   $("t-warn").textContent = warnings.join(" "); $("t-warn").hidden = !warnings.length;
   const cost = new Set(p.legs.map(l => l.game_id + l.market)).size, again = scan.rechecked, mine = again && (again.id === p.id || !scan.parlays.some(x => x.id === again.id) && p === scan.parlays[0]);
   $("recheck").hidden = scan.sample; $("save").hidden = scan.sample || state.web; $("recheck").disabled = false; $("recheck").textContent = `Recheck odds (${cost} credit${cost > 1 ? "s" : ""})`;
   $("t-check").hidden = !mine; $("t-check").className = mine && again.changes.length ? "changed" : "";
-  $("t-check").textContent = !mine ? "" : `Rechecked at ${when(again.at)}. ` + (!again.changes.length ? `All ${n} picks still hold up.` : again.changes.join(" ") + (again.id === p.id ? "" : " That parlay is gone, so this is the best one now."));
+  $("t-check").textContent = !mine ? "" : `Rechecked at ${when(again.at)}. ` + (!again.changes.length ? again.id === p.id ? `All ${n} picks still hold up.` : "The odds shifted a little, and this parlay is now better than that one." : again.changes.join(" ") + (again.id === p.id ? "" : " That parlay is gone, so this is the best one now."));
   $("save").disabled = false; $("save").textContent = "Save to Obsidian";
   showPayouts();
   $("picks").replaceChildren(...p.legs.map(reasons));
+}
+
+const rank = p => p.fits ? `${p.level} confidence` : "Below the cut";
+const coverage = () => scan.on_prizepicks < scan.scanned ? ` PrizePicks has lines for only ${scan.on_prizepicks} of these ${scan.scanned} games so far.` : "";
+function missed(p) { // the best there is, but not every pick beats break-even
+  const bar = Math.min(...state.types.map(t => t.break_even)), good = scan.props.filter(l => l.p >= bar && !l.too_good).length, all = scan.props.length;
+  return `${good || "None"} of the ${all} props FanDuel has at the same line ${good === 1 ? "beats" : "beat"} break-even${good ? ", which isn't enough for a full parlay" : ""}. These are the best available. `
+    + (p.edge < 0 ? `This ${p.type} loses about ${pct(-p.edge, 0)} on average, so skipping is the smarter play.` : `This ${p.type} still comes out about ${pct(p.edge, 0)} ahead on average, but not every pick beats break-even.`) + coverage();
 }
 
 /* ---- everything from a scan ---- */
@@ -684,51 +678,33 @@ function show(next) {
   if (scan?.problem) notice(scan.problem);
   const parlays = scan?.parlays || [];
   $("why").hidden = !parlays.length;
-  $("found").textContent = parlays.length < 2 ? "" : `${parlays.length} parlays, most trusted first. Ones of the same type never share a player, but different types can, so one miss can sink several.`;
+  const need = {High: 3, Medium: 2, Any: 0}[rules().quality], eased = parlays[0]?.fits && parlays[0].legs.some(l => l.score < need) ? "No parlay had the confidence you chose in Options, so these are the best of the rest. " : "";
+  $("found").textContent = parlays.length < 2 ? eased : !parlays[0].fits ? `The best parlay of each type, least bad first. None has every pick above break-even.` : `${eased}${parlays.length} parlays, most trusted first. Ones of the same type never share a player, but different types can, so one miss can sink several.`;
   $("all-parlays").hidden = parlays.length <= 8; $("all-parlays").textContent = `Show all ${parlays.length} parlays`;
   $("swap").replaceChildren(...parlays.map((p, i) => {
-    const b = el("button", {}, text("b", p.type), text("b", `${p.top_payout}x`, "num"), text("small", `${p.level} confidence`), text("small", `+${pct(p.edge, 0)} edge`, "num"));
+    const b = el("button", {}, text("b", p.type), text("b", `${p.top_payout}x`, "num"), text("small", rank(p)), text("small", `${gain(p.edge, 0)} edge`, "num"));
     b.onclick = () => choose(p); b.hidden = i > 7; return b;
   }));
   if (parlays.length) choose(parlays.find(p => p.id === chosen?.id) || parlays[0]);
   else {
     chosen = null; faceDown(!!scan);
     $("headline").replaceChildren(scan ? "Nothing made the " : "See what makes the ", text("em", "cut.", "lit"));
-    $("sub").textContent = !scan ? "Go for all sports or just one, and pick a time window. Cutline compares PrizePicks with the sportsbooks and deals you full parlays."
+    $("sub").textContent = !scan ? "Go for all sports or just one, and pick a time window. Cutline compares PrizePicks with FanDuel and deals you full parlays."
       : scan.props.length ? whyNone()
       : !scan.on_prizepicks ? "PrizePicks has no lines posted for these games and stats yet. Try again closer to game time."
-      : scan.started ? "Every game from the last scan has started. Run a new one." : "No sportsbook prices matched the PrizePicks props in these games.";
+      : scan.started ? "Every game from the last scan has started. Run a new one." : "FanDuel doesn't have the same line for any of these PrizePicks props yet. Try again closer to game time.";
   }
-  $("looser").hidden = true;
-  if (scan?.props.length && !parlays.length) offerLooser().catch(() => {});
   showBoard();
 }
-function whyNone() { // props were compared, but no parlay came out of them
-  const {quality, cushion, per_game} = rules(), count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`, games = list => new Set(list.map(l => l.game_id)).size;
-  const all = scan.props, bar = Math.min(...state.types.map(t => t.break_even)) + cushion / 100, good = all.filter(l => l.p >= bar && !l.too_good);
-  const strong = good.filter(l => l.score >= {High: 3, Medium: 2, Any: 0}[quality]), late = good.filter(l => !l.why.at(-1).ok).length, best = all.find(l => !l.too_good);
-  const why = [!good.length ? `Cutline compared ${count(all.length, "prop")}, and the sportsbooks don't favor any of them enough.${best ? ` The closest is ${best.player} at ${pct(best.p)}, and a pick needs ${pct(bar)}.` : ""}`
-    : strong.length < good.length ? `${good.length} of ${count(all.length, "prop")} ${good.length === 1 ? "beats" : "beat"} break-even, but ${strong.length ? "only " + strong.length : "none"} ${strong.length > 1 ? "have" : "has"} ${quality === "High" ? "High" : "High or Medium"} confidence.${late > good.length / 2 ? " Most of those games are over 3 hours away, and news can still change the odds." : ""}`
-    : `${good.length} of ${count(all.length, "prop")} ${good.length === 1 ? "beats" : "beat"} break-even, from ${count(games(good), "game")}. That isn't enough for a full parlay${per_game === "1" ? " with one pick per game" : ""}.`];
-  if (scan.on_prizepicks < scan.scanned) why.push(`PrizePicks has lines for only ${scan.on_prizepicks} of these ${scan.scanned} games so far.`);
-  else if (scan.waiting) why.push(`Scan again around ${when(scan.waiting.at)}, when ${scan.waiting.count} picks could reach High confidence.`);
-  return why.join(" ");
-}
-async function offerLooser() { // free: it only regroups props that were already pulled
-  const mine = scan;
-  for (const extra of [{quality: "Any"}, {quality: "Any", per_game: "2"}]) {
-    const next = (await call("rebuild", {...rules(), ...extra, sample: mine.sample})).scan, n = next?.parlays.length;
-    if (scan !== mine) return;
-    if (!n) continue;
-    $("looser").textContent = n > 1 ? `Show ${n} lower-confidence parlays` : "Show 1 lower-confidence parlay"; $("looser").hidden = false;
-    $("looser").onclick = () => { for (const k in extra) $(k).value = extra[k]; show(next); }; // for this visit only: not remembered
-    return;
-  }
+function whyNone() { // fewer matching props than the smallest parlay needs
+  if (!rules().types.length) return "Pick at least one parlay type in Options.";
+  const n = scan.props.length;
+  return `FanDuel has the same line for only ${n} PrizePicks prop${n > 1 ? "s" : ""} in these games, which isn't enough for a parlay. Add games or stats, or try again closer to game time.${coverage()}`;
 }
 function showBoard(all) {
   const props = scan?.props || [], bar = Math.min(...state.types.map(t => t.break_even)), out = props.filter(l => l.p < bar), few = all ? out : out.slice(0, 9);
   const row = l => el("li", {}, text("b", l.player), text("span", pct(l.p), "num"), text("span", `${l.side} ${l.line} ${stat(l)}`),
-    l.p < bar ? text("span", "") : l.too_good ? text("span", "Check the news", "hot") : pips(l.score, l.level), text("span", books(l), "dim num"));
+    grade(l), text("span", price(l), "dim num"));
   $("board").hidden = !props.length;
   $("board-note").textContent = `The best parlay types break even when picks hit ${pct(bar)} of the time. Everything above the line beats that.`;
   $("cut").textContent = `The cut: ${pct(bar)}`;
@@ -765,7 +741,7 @@ $("entry").oninput = () => setEntry();
 $("more").onclick = () => setEntry((+$("entry").value || 0) + 5);
 $("less").onclick = () => setEntry(Math.max(1, (+$("entry").value || 0) - 5));
 $("types").onchange = $("quality").onchange = $("cushion").onchange = $("per_game").onchange = $("risky").onchange = () => {
-  remember({rules: rules()});
+  remember({setup: rules()});
   if (scan) attempt(async () => show((await call("rebuild", {...rules(), sample: scan.sample})).scan));
 };
 async function copyText(words) {
@@ -778,7 +754,7 @@ async function copyText(words) {
 }
 $("copy").onclick = async () => {
   const p = chosen, lines = p.legs.map(l => `${l.player}: ${l.side} ${l.line} ${stat(l)} (${pct(l.p, 0)})`);
-  try { await copyText([`${p.type} (pays ${p.top_payout}x, ${p.level.toLowerCase()} confidence)`, ...lines].join("\n")); $("copy").textContent = "Copied"; }
+  try { await copyText([`${p.type} (pays ${p.top_payout}x, ${rank(p).toLowerCase()})`, ...lines].join("\n")); $("copy").textContent = "Copied"; }
   catch { $("copy").textContent = "Copy was blocked"; }
   setTimeout(() => $("copy").textContent = "Copy picks", 1800);
 };
@@ -824,13 +800,13 @@ $("over").oninput = $("under").oninput = () => { clearTimeout(checkTimer); check
 $("over").onfocus = $("under").onfocus = e => e.target.select();
 
 attempt(async () => {
-  state = await call("state", saved.rules || {});
+  state = await call("state", saved.setup || {});
   $("sport").replaceChildren(el("option", {value: "", textContent: "One sport", disabled: true, hidden: true}), ...state.sports.map(s => el("option", {value: s.key, textContent: s.name})));
   pick(sportOf(saved.sport) ? saved.sport : "all");
-  $("types").replaceChildren(...state.types.map(t => chip(t.name, t.name, saved.rules ? saved.rules.types.includes(t.name) : true)));
-  if (saved.hours) $("hours").value = saved.hours;
+  $("types").replaceChildren(...state.types.map(t => chip(t.name, t.name, saved.setup ? saved.setup.types.includes(t.name) : true)));
+  if ([...$("hours").options].some(o => o.value === saved.hours)) $("hours").value = saved.hours;
   if (saved.entry) $("entry").value = saved.entry;
-  if (saved.rules) { $("cushion").value = saved.rules.cushion; $("per_game").value = saved.rules.per_game; $("quality").value = saved.rules.quality || "Medium"; $("risky").checked = !!saved.rules.risky; }
+  if (saved.setup) { $("cushion").value = saved.setup.cushion; $("per_game").value = saved.setup.per_game; $("quality").value = saved.setup.quality; $("risky").checked = !!saved.setup.risky; }
   $("open-phone").hidden = state.on_phone || state.web; $("change-key").hidden = state.on_phone;
   if (state.web) $("key-form").querySelector("p").append(" It stays in this browser.");
   if (state.on_phone) $("key-form").replaceChildren(text("p", "These are sample players. For real ones, add your Odds API key on your computer, then reload this page.", "dim"));
