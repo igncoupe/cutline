@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/hQEK3hAOn9sxAVaGalIJiNySRb0BiKYMYQuPSxVI20=' 'sha256-59lkhK9ZXFQfJFwMRLRfA0lwvWjWS6Q0uch592q7zfQ=' 'sha256-nAaWsHIGKEY2tdYmwSV6N4muvpVbnh9zCics+2HDklA='; connect-src https://api.the-odds-api.com; img-src data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/hQEK3hAOn9sxAVaGalIJiNySRb0BiKYMYQuPSxVI20=' 'sha256-59lkhK9ZXFQfJFwMRLRfA0lwvWjWS6Q0uch592q7zfQ=' 'sha256-AoU+04Yw1h7ZHsE76SuXqYOs2zNanBtH0HDtmMxYiSM='; connect-src https://api.the-odds-api.com; img-src data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -42,7 +42,8 @@ a { color: #ffb882; text-underline-offset: 4px; text-decoration-thickness: 1px; 
 .num { font-variant-numeric: tabular-nums; }
 .dim { color: var(--dim); font-size: 15px; }
 
-#scene { position: fixed; inset: 0; width: 100%; height: 100lvh; pointer-events: none; }
+#scene { position: absolute; top: 0; left: 0; width: 100%; height: 0; pointer-events: none; }
+#scene canvas { position: absolute; left: 0; width: 100%; height: 840px; } #scene canvas[hidden] { display: none; }
 .grain { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: .06; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 header, main, footer { position: relative; z-index: 1; }
 main { max-width: 1360px; margin-inline: auto; padding-inline: var(--pad); overflow-x: clip; }
@@ -174,7 +175,7 @@ footer { max-width: 1360px; margin: clamp(80px, 13vh, 140px) auto 0; padding: 26
   @keyframes deal { from { transform: translateY(40px) scale(.92); } }
   .fan li:hover, .fan li:focus-within { translate: none; } .card { border-radius: 18px; padding-inline: 9cqw; } .card b { font-size: 14px; hyphens: auto; overflow-wrap: anywhere; } .card .stat { font-size: 14px; }
   .stage .line-at { margin-top: -4px; } .swap button { flex: 1 1 100%; }
-  .dock { width: calc(100vw - 24px); } .dock > form, .dock > div { flex-wrap: wrap; justify-content: center; border-radius: 28px; }
+  .dock { width: calc(100vw - 24px); } .dock > form, .dock > div { background: rgba(28, 21, 23, .96); backdrop-filter: none; } .dock > form, .dock > div { flex-wrap: wrap; justify-content: center; border-radius: 28px; }
   .dock form .dim { order: -1; flex: 1 0 100%; max-width: none; text-align: center; padding: 4px 6px 0; font-size: 14px; } .dock input { flex: 1; width: auto; }
   .dock select { flex: 1 1 110px; max-width: none; padding: 0 2px 0 12px; font-size: 16px; } #open-options { padding-inline: 16px; } #open-options span { display: none; } #cost { order: 0; flex: 1 1 130px; text-align: left; padding: 0 0 0 12px; }
   .duel output { font-size: 1rem; } .dock #notice { flex-wrap: nowrap; } dialog { padding-inline: 20px; } .pair { flex-direction: column; align-items: flex-start; }
@@ -193,7 +194,7 @@ footer { max-width: 1360px; margin: clamp(80px, 13vh, 140px) auto 0; padding: 26
   <symbol id="bad" viewBox="0 0 16 16"><path d="M7 2h2v8H7zM7 12h2v2H7z"/></symbol>
   <symbol id="dials" viewBox="0 0 16 16"><path d="M1 4h7.2a2.5 2.5 0 0 1 4.6 0H15v1.6h-2.2a2.5 2.5 0 0 1-4.6 0H1zM1 10.4h2.2a2.5 2.5 0 0 1 4.6 0H15V12H7.8a2.5 2.5 0 0 1-4.6 0H1z"/></symbol>
 </svg>
-<canvas id="scene" aria-hidden="true"></canvas><div class="grain"></div>
+<div id="scene" aria-hidden="true"></div><div class="grain"></div>
 
 <header>
   <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="url(#heat)" transform="rotate(-20 16 16)"><path d="M6.6 14.2a12 12 0 0 1 23.8 0z"/><path d="M1.6 17.8a12 12 0 0 0 23.8 0z"/></g></svg>Cutline</div>
@@ -789,12 +790,13 @@ attempt(async () => {
 </script>
 
 <script>
-/* The cut itself: a molten filament drawn wherever a .line-at box is on screen. It runs hotter during a scan. */
+/* The cut itself: a molten filament drawn on every .line-at box. It runs hotter during a scan.
+   Each one is a canvas that sits in the page, so the browser scrolls it along with everything else.
+   A canvas pinned to the screen would have to chase the page, and on a phone it always lags behind. */
 {
-const canvas = document.getElementById("scene"), gl = canvas.getContext("webgl", {alpha: true, antialias: false});
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches, spots = [...document.querySelectorAll(".line-at")];
+const scene = document.getElementById("scene"), still = matchMedia("(prefers-reduced-motion: reduce)").matches, HEIGHT = 840; // same as in the CSS
 const FRAG = `precision highp float;
-uniform vec2 uRes; uniform float uPx, uT, uHot; uniform vec2 uY, uOn;
+uniform vec2 uRes; uniform float uPx, uT, uHot, uSeed;
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.0-15.0)+10.0); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 float wave(float x,float s){ return (noise(vec2(x*0.0031+s,uT*0.16+s))-0.5)*44.0+(noise(vec2(x*0.0105-uT*0.12,s+4.0))-0.5)*13.0; }
@@ -803,47 +805,57 @@ vec3 ramp(float u){ return u<0.5?mix(vec3(1.0,0.74,0.42),vec3(1.0,0.40,0.20),u*2
 vec3 irid(float t){ return vec3(0.62,0.40,0.46)+vec3(0.38,0.36,0.40)*cos(6.28318*(vec3(t)+vec3(0.02,0.20,0.42))); }
 void main(){
   vec2 p=gl_FragCoord.xy/uPx; p.y=uRes.y-p.y; vec3 col=vec3(0.0); float a=0.0;
-  for(int i=0;i<2;i++){
-    if(uOn[i]<0.5||abs(p.y-uY[i])>420.0) continue;
-    float s=float(i)*17.0, c=uY[i]+wave(p.x,s), slope=(wave(p.x+3.0,s)-wave(p.x-3.0,s))/6.0, r=girth(p.x,s), bulge=(girth(p.x+3.0,s)-girth(p.x-3.0,s))/6.0;
-    float d=(p.y-c)/sqrt(1.0+slope*slope), u=clamp(p.x/uRes.x+(noise(vec2(p.x*0.004,uT*0.1))-0.5)*0.25,0.0,1.0); vec3 hue=ramp(u);
-    float g=exp(-abs(d)/22.0)*0.46+exp(-abs(d)/80.0)*(0.25+0.10*uHot)+exp(-abs(d)/190.0)*0.10; g*=0.75+0.5*r/18.0; g*=smoothstep(420.0,260.0,abs(p.y-uY[i]));
-    g+=(hash(gl_FragCoord.xy)-0.5)*0.008*step(0.004,g); vec3 glow=max(hue*g,0.0);
-    float cell=floor(p.x/19.0), h1=hash(vec2(cell,3.1+s)), h2=hash(vec2(cell,7.7+s));
-    if(h1>0.55){ float life=fract(uT*(0.05+0.09*h2)*(1.0+uHot)+h1*9.0); vec2 q=vec2((cell+0.2+0.6*h2)*19.0+sin(uT*0.8+h1*40.0)*3.0, uY[i]-life*(130.0+130.0*h2)); glow+=hue*smoothstep(1.5+h2,0.0,length(p-q))*(1.0-life)*0.85; }
-    col+=glow; a=max(a,max(glow.r,max(glow.g,glow.b)));
-    float v=clamp(d/r,-1.0,1.0), nz=sqrt(max(1.0-v*v,0.0)); vec3 N=normalize(vec3(-bulge*1.4+slope*v,-v,nz+0.02));
-    float lit=smoothstep(-0.8,0.9,-v*0.8+0.25+(noise(vec2(p.x*0.02,p.y*0.05+uT*0.3))-0.5)*0.7), fr=pow(1.0-nz,2.0);
-    vec3 body=mix(hue*vec3(0.62,0.30,0.42),hue*1.12+vec3(0.08,0.10,0.06),lit); body=mix(body,irid(fr*0.6+u*0.7+uT*0.03),fr*0.75);
-    body+=pow(max(dot(N,normalize(vec3(0.25,0.75,0.75))),0.0),46.0)*vec3(1.0,0.96,0.88)*0.95;
-    float k=smoothstep(r+0.8,r-0.8,abs(d)); col=mix(col,body,k); a=mix(a,1.0,k);
-  }
+  float s=uSeed, mid=uRes.y*0.5, c=mid+wave(p.x,s), slope=(wave(p.x+3.0,s)-wave(p.x-3.0,s))/6.0, r=girth(p.x,s), bulge=(girth(p.x+3.0,s)-girth(p.x-3.0,s))/6.0;
+  float d=(p.y-c)/sqrt(1.0+slope*slope), u=clamp(p.x/uRes.x+(noise(vec2(p.x*0.004,uT*0.1))-0.5)*0.25,0.0,1.0); vec3 hue=ramp(u);
+  float g=exp(-abs(d)/22.0)*0.46+exp(-abs(d)/80.0)*(0.25+0.10*uHot)+exp(-abs(d)/190.0)*0.10; g*=0.75+0.5*r/18.0; g*=smoothstep(420.0,260.0,abs(p.y-mid));
+  g+=(hash(gl_FragCoord.xy)-0.5)*0.008*step(0.004,g); vec3 glow=max(hue*g,0.0);
+  float cell=floor(p.x/19.0), h1=hash(vec2(cell,3.1+s)), h2=hash(vec2(cell,7.7+s));
+  if(h1>0.55){ float life=fract(uT*(0.05+0.09*h2)*(1.0+uHot)+h1*9.0); vec2 q=vec2((cell+0.2+0.6*h2)*19.0+sin(uT*0.8+h1*40.0)*3.0, mid-life*(130.0+130.0*h2)); glow+=hue*smoothstep(1.5+h2,0.0,length(p-q))*(1.0-life)*0.85; }
+  col+=glow; a=max(a,max(glow.r,max(glow.g,glow.b)));
+  float v=clamp(d/r,-1.0,1.0), nz=sqrt(max(1.0-v*v,0.0)); vec3 N=normalize(vec3(-bulge*1.4+slope*v,-v,nz+0.02));
+  float lit=smoothstep(-0.8,0.9,-v*0.8+0.25+(noise(vec2(p.x*0.02,p.y*0.05+uT*0.3))-0.5)*0.7), fr=pow(1.0-nz,2.0);
+  vec3 body=mix(hue*vec3(0.62,0.30,0.42),hue*1.12+vec3(0.08,0.10,0.06),lit); body=mix(body,irid(fr*0.6+u*0.7+uT*0.03),fr*0.75);
+  body+=pow(max(dot(N,normalize(vec3(0.25,0.75,0.75))),0.0),46.0)*vec3(1.0,0.96,0.88)*0.95;
+  float k=smoothstep(r+0.8,r-0.8,abs(d)); col=mix(col,body,k); a=mix(a,1.0,k);
   gl_FragColor=vec4(min(col,vec3(1.0)),clamp(a,0.0,1.0));
 }`;
-const program = gl && (() => {
+function link(gl) {
   const p = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position=vec4(a,0.0,1.0); }"], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
   gl.linkProgram(p);
   if (gl.getProgramParameter(p, gl.LINK_STATUS)) return p;
-  console.error("line shader: " + p && gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join("\n"));
-})();
-if (!program) document.body.classList.add("no-gl");
-else {
+  console.error("line shader: " + gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join("\n"));
+}
+function filament(spot, i) {
+  const canvas = document.createElement("canvas"), gl = canvas.getContext("webgl", {alpha: true, antialias: false}), program = gl && link(gl);
+  if (!program) return null;
+  scene.append(canvas);
   gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.bindAttribLocation(program, 0, "a"); const at = gl.getAttribLocation(program, "a"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(["uRes", "uPx", "uT", "uHot", "uY", "uOn"].map(n => [n, gl.getUniformLocation(program, n)]));
-  let t = 12, last = 0, hot = 0, blank = false;
+  const at = gl.getAttribLocation(program, "a"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+  const u = Object.fromEntries(["uRes", "uPx", "uT", "uHot", "uSeed"].map(n => [n, gl.getUniformLocation(program, n)]));
+  let top = NaN, drawn = false;
+  return (t, hot) => {
+    const box = spot.getBoundingClientRect(), mid = box.top + box.height / 2;
+    canvas.hidden = !box.height;
+    if (canvas.hidden) return;
+    const place = mid + scrollY - HEIGHT / 2; // where it belongs in the page, which scrolling doesn't change
+    if (!(Math.abs(place - top) < .6)) canvas.style.top = (top = place) + "px";
+    if (drawn && Math.abs(mid - innerHeight / 2) > (innerHeight + HEIGHT) / 2 + 200) return; // well off screen
+    const W = canvas.clientWidth, px = Math.min(devicePixelRatio, 1.5), w = Math.round(W * px), h = Math.round(HEIGHT * px);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+    gl.uniform2f(u.uRes, W, HEIGHT); gl.uniform1f(u.uPx, px); gl.uniform1f(u.uT, t); gl.uniform1f(u.uHot, hot); gl.uniform1f(u.uSeed, i * 17);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3); drawn = true;
+  };
+}
+const filaments = [...document.querySelectorAll(".line-at")].map(filament);
+if (filaments.includes(null)) { scene.remove(); document.body.classList.add("no-gl"); }
+else {
+  let t = 12, last = 0, hot = 0;
   const frame = now => {
     requestAnimationFrame(frame);
     const dt = Math.min((now - last) / 1000, .05); last = now;
     hot += ((document.body.dataset.busy ? 1 : 0) - hot) * Math.min(1, dt * 3); if (!still) t += dt * (1 + hot * 3);
-    const W = canvas.clientWidth, H = canvas.clientHeight, px = Math.min(devicePixelRatio, 1.5), w = Math.round(W * px), h = Math.round(H * px);
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
-    const rects = spots.map(s => s.getBoundingClientRect()), ys = rects.map(r => r.top + r.height / 2), on = rects.map((r, i) => r.height && ys[i] > -420 && ys[i] < H + 420 ? 1 : 0);
-    if (!on.some(Boolean) && blank) return;
-    blank = !on.some(Boolean);
-    gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uPx, px); gl.uniform1f(u.uT, t); gl.uniform1f(u.uHot, hot); gl.uniform2f(u.uY, ...ys); gl.uniform2f(u.uOn, ...on);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    filaments.forEach(draw => draw(t, hot));
   };
   requestAnimationFrame(frame);
 }
